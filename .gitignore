@@ -1,0 +1,21 @@
+# Yerel Python ortamı ve önbellek
+.venv/
+__pycache__/
+*.py[cod]
+
+# Tekrar indirilen veya üretilen veri
+data/raw/*.zip
+data/processed/*.csv
+
+# Belge düzenleme ve görsel kontrol dosyaları
+.tmp-stage4/
+~$*.docx
+
+# Yerel ayarlar ve gizli bilgiler
+.env
+.env.*
+!.env.example
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db

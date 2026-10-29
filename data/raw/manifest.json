@@ -1,0 +1,8 @@
+{
+  "url": "https://archive.ics.uci.edu/static/public/501/beijing%2Bmulti%2Bsite%2Bair%2Bquality%2Bdata.zip",
+  "downloaded_at_utc": "2026-10-29T12:31:48.789397+00:00",
+  "sha256": "b04da438b2f331ac0ffd45aebdfec0d20d2367feb5f6948c4b1f7ce1191e33c4",
+  "bytes": 8192212,
+  "citation": "Chen, S. (2017). Beijing Multi-Site Air Quality. UCI. DOI: 10.24432/C5RK5G.",
+  "license": "CC BY 4.0"
+}
