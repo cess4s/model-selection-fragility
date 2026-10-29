@@ -1,0 +1,1127 @@
+"""Run Stage 5 raw data diagnostics and exploratory data analysis (EDA)."""
+import argparse
+import hashlib
+import io
+import json
+import urllib.request
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+URL = 'https://archive.ics.uci.edu/static/public/501/beijing%2Bmulti%2Bsite%2Bair%2Bquality%2Bdata.zip'
+ARCHIVE = ROOT / 'data/raw/beijing.zip'
+MANIFEST = ROOT / 'data/raw/manifest.json'
+DAILY_TARGETS = ROOT / 'data/processed/daily_targets.csv'
+REPORT = ROOT / 'reports/stage5'
+
+POLLUTANT_COLS = ['PM2.5', 'PM10', 'SO2', 'NO2', 'CO', 'O3']
+AUX_POLLUTANT_COLS = ['PM10', 'SO2', 'NO2', 'CO', 'O3']
+MET_NUM_COLS = ['TEMP', 'PRES', 'DEWP', 'RAIN', 'WSPM']
+NUMERIC_COLS = POLLUTANT_COLS + MET_NUM_COLS
+ID_TIME_COLS = ['No', 'year', 'month', 'day', 'hour', 'station']
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def load_raw_data(download: bool = False) -> pd.DataFrame:
+    if not ARCHIVE.exists():
+        if not download:
+            raise FileNotFoundError('Data missing; run src/stage4.py --download or src/stage5.py --download first.')
+        ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(URL, timeout=120) as response:
+            payload = response.read()
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            if archive.testzip() is not None:
+                raise ValueError('Archive CRC check failed')
+        ARCHIVE.write_bytes(payload)
+        if not MANIFEST.exists():
+            MANIFEST.write_text(json.dumps({
+                'url': URL,
+                'downloaded_at_utc': datetime.now(timezone.utc).isoformat(),
+                'sha256': digest(payload),
+                'bytes': len(payload),
+                'citation': 'Chen, S. (2017). Beijing Multi-Site Air Quality. UCI. DOI: 10.24432/C5RK5G.',
+                'license': 'CC BY 4.0',
+            }, indent=2) + '\n', encoding='utf-8')
+
+    payload = ARCHIVE.read_bytes()
+    if MANIFEST.exists():
+        manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
+        if digest(payload) != manifest['sha256']:
+            raise ValueError('Raw archive differs from download manifest')
+
+    with zipfile.ZipFile(io.BytesIO(payload)) as outer:
+        nested = [n for n in outer.namelist() if n.endswith('.zip')]
+        inner_payload = outer.read(nested[0]) if len(nested) == 1 else payload
+
+    frames = []
+    with zipfile.ZipFile(io.BytesIO(inner_payload)) as archive:
+        names = sorted(
+            n for n in archive.namelist()
+            if Path(n).name.startswith('PRSA_Data_') and n.endswith('.csv')
+        )
+        if len(names) != 12:
+            raise ValueError(f'Expected 12 station CSVs, found {len(names)}')
+        for name in names:
+            content = archive.read(name)
+            frame = pd.read_csv(io.BytesIO(content), na_values=['NA'])
+            frames.append(frame)
+
+    data = pd.concat(frames, ignore_index=True)
+    data['timestamp'] = pd.to_datetime(data[['year', 'month', 'day', 'hour']], errors='raise')
+    data = data.sort_values(['station', 'timestamp']).reset_index(drop=True)
+    if data.duplicated(['station', 'timestamp']).any():
+        raise ValueError('Duplicate station-hour keys found')
+    if len(data) != 420768 or data['station'].nunique() != 12:
+        raise ValueError('Unexpected source dimensions')
+    data['date'] = data['timestamp'].dt.normalize()
+    return data
+
+
+def build_daily_frame(data: pd.DataFrame) -> pd.DataFrame:
+    daily = data.groupby(['station', 'date'], as_index=False).agg(
+        pm25_raw_mean=('PM2.5', 'mean'),
+        pm25_hours=('PM2.5', 'count'),
+        pm10_mean=('PM10', 'mean'),
+        pm10_hours=('PM10', 'count'),
+        so2_mean=('SO2', 'mean'),
+        so2_hours=('SO2', 'count'),
+        no2_mean=('NO2', 'mean'),
+        no2_hours=('NO2', 'count'),
+        co_mean=('CO', 'mean'),
+        co_hours=('CO', 'count'),
+        o3_mean=('O3', 'mean'),
+        o3_hours=('O3', 'count'),
+        temp_mean=('TEMP', 'mean'),
+        pres_mean=('PRES', 'mean'),
+        dewp_mean=('DEWP', 'mean'),
+        rain_sum=('RAIN', 'sum'),
+        rain_hours=('RAIN', 'count'),
+        wspm_mean=('WSPM', 'mean'),
+        wd_hours=('wd', 'count'),
+        met_hours=('TEMP', 'count'),
+    )
+    daily['pm25_mean'] = daily['pm25_raw_mean'].where(daily['pm25_hours'] >= 18)
+    daily.loc[daily['rain_hours'] == 0, 'rain_sum'] = np.nan
+    daily['target_date'] = daily['date'] + pd.Timedelta(days=1)
+    target = daily[['station', 'date', 'pm25_mean']].rename(
+        columns={'date': 'target_date', 'pm25_mean': 'target_pm25_next_day'}
+    )
+    daily = daily.merge(target, on=['station', 'target_date'], how='left', validate='one_to_one')
+    daily['split'] = 'test'
+    daily.loc[daily['target_date'] < pd.Timestamp('2016-09-01'), 'split'] = 'validation'
+    daily.loc[daily['target_date'] < pd.Timestamp('2016-06-01'), 'split'] = 'train'
+    daily = daily.sort_values(['station', 'date']).reset_index(drop=True)
+    return daily
+
+
+def compute_run_stats(is_na_series: pd.Series) -> dict:
+    arr = is_na_series.to_numpy(dtype=np.int8)
+    padded = np.concatenate([[0], arr, [0]])
+    diffs = np.diff(padded)
+    starts = np.where(diffs == 1)[0]
+    ends = np.where(diffs == -1)[0]
+    lengths = ends - starts
+    return {
+        'run_count': int(len(lengths)),
+        'max_run_hours': int(lengths.max()) if len(lengths) else 0,
+        'runs_ge_6h': int((lengths >= 6).sum()),
+        'runs_ge_24h': int((lengths >= 24).sum()),
+        'runs_ge_72h': int((lengths >= 72).sum()),
+    }
+
+
+def compute_missingness_table(data: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFrame:
+    scope_map = {
+        'No': 'kimlik_zaman (model disi)',
+        'year': 'kimlik_zaman (takvim girdisi)',
+        'month': 'kimlik_zaman (takvim girdisi)',
+        'day': 'kimlik_zaman (takvim girdisi)',
+        'hour': 'kimlik_zaman (gunluk ozette toplanir)',
+        'station': 'kimlik_zaman (istasyon kimligi)',
+        'PM2.5': 'hedef_ve_ana_girdi (pilot kapsaminda)',
+        'PM10': 'yardimci_kirletici (pilot kapsam disi EDA teshisi)',
+        'SO2': 'yardimci_kirletici (pilot kapsam disi EDA teshisi)',
+        'NO2': 'yardimci_kirletici (pilot kapsam disi EDA teshisi)',
+        'CO': 'yardimci_kirletici (pilot kapsam disi EDA teshisi)',
+        'O3': 'yardimci_kirletici (pilot kapsam disi EDA teshisi)',
+        'TEMP': 'meteoroloji_girdisi (pilot kapsaminda)',
+        'PRES': 'meteoroloji_girdisi (pilot kapsaminda)',
+        'DEWP': 'meteoroloji_girdisi (pilot kapsaminda)',
+        'RAIN': 'meteoroloji_girdisi (pilot kapsaminda)',
+        'wd': 'meteoroloji_girdisi (pilot kapsaminda, kategorik)',
+        'WSPM': 'meteoroloji_girdisi (pilot kapsaminda)',
+    }
+    daily_col_map = {
+        'PM2.5': 'pm25_mean',
+        'PM10': 'pm10_mean',
+        'SO2': 'so2_mean',
+        'NO2': 'no2_mean',
+        'CO': 'co_mean',
+        'O3': 'o3_mean',
+        'TEMP': 'temp_mean',
+        'PRES': 'pres_mean',
+        'DEWP': 'dewp_mean',
+        'RAIN': 'rain_sum',
+        'WSPM': 'wspm_mean',
+    }
+    rows = []
+    total_hours = len(data)
+    total_days = len(daily)
+    for col in ID_TIME_COLS + POLLUTANT_COLS + MET_NUM_COLS + ['wd']:
+        h_miss = int(data[col].isna().sum())
+        h_pct = round(h_miss / total_hours * 100.0, 4)
+        if col in daily_col_map:
+            d_col = daily_col_map[col]
+            d_miss = int(daily[d_col].isna().sum())
+            d_pct = round(d_miss / total_days * 100.0, 4)
+        elif col == 'wd':
+            d_miss = int((daily['wd_hours'] == 0).sum())
+            d_pct = round(d_miss / total_days * 100.0, 4)
+        else:
+            d_miss = 0
+            d_pct = 0.0
+
+        max_station_run = 0
+        if h_miss > 0:
+            max_station_run = max(
+                compute_run_stats(g[col].isna())['max_run_hours']
+                for _, g in data.groupby('station', sort=False)
+            )
+        rows.append({
+            'column': col,
+            'dtype': str(data[col].dtype),
+            'pilot_role': scope_map[col],
+            'hourly_missing': h_miss,
+            'hourly_missing_pct': h_pct,
+            'daily_missing_or_invalid': d_miss,
+            'daily_missing_pct': d_pct,
+            'max_consecutive_missing_hours': max_station_run,
+        })
+    return pd.DataFrame(rows)
+
+
+def compute_station_table(data: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for station, g_hour in data.groupby('station'):
+        g_day = daily[daily['station'] == station]
+        g_valid = g_day[g_day['target_pm25_next_day'].notna()]
+        runs = compute_run_stats(g_hour['PM2.5'].isna())
+        s = g_valid['target_pm25_next_day']
+        rows.append({
+            'station': station,
+            'hourly_rows': len(g_hour),
+            'pm25_hourly_missing': int(g_hour['PM2.5'].isna().sum()),
+            'pm25_hourly_missing_pct': round(float(g_hour['PM2.5'].isna().mean() * 100.0), 3),
+            'max_pm25_gap_hours': runs['max_run_hours'],
+            'pm25_gaps_ge_6h': runs['runs_ge_6h'],
+            'pm25_gaps_ge_24h': runs['runs_ge_24h'],
+            'pm25_gaps_ge_72h': runs['runs_ge_72h'],
+            'days_below_18h': int((g_day['pm25_hours'] < 18).sum()),
+            'usable_next_day_targets': int(len(g_valid)),
+            'target_mean': round(float(s.mean()), 3),
+            'target_std': round(float(s.std()), 3),
+            'target_median': round(float(s.median()), 3),
+            'target_iqr': round(float(s.quantile(0.75) - s.quantile(0.25)), 3),
+            'target_p95': round(float(s.quantile(0.95)), 3),
+            'target_max': round(float(s.max()), 3),
+        })
+    return pd.DataFrame(rows)
+
+
+def compute_distributions_table(data: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+
+    def summarize_series(name: str, level: str, role: str, unit: str, series: pd.Series, total_n: int) -> dict:
+        s = series.dropna()
+        q = s.quantile([0.0, 0.01, 0.05, 0.25, 0.5, 0.75, 0.95, 0.99, 1.0])
+        miss = total_n - len(s)
+        return {
+            'variable': name,
+            'level': level,
+            'pilot_role': role,
+            'unit': unit,
+            'valid_n': int(len(s)),
+            'missing_n': int(miss),
+            'missing_pct': round(miss / total_n * 100.0, 3),
+            'mean': round(float(s.mean()), 3),
+            'std': round(float(s.std()), 3),
+            'skewness': round(float(s.skew()), 3),
+            'min': round(float(q[0.0]), 3),
+            'p01': round(float(q[0.01]), 3),
+            'p05': round(float(q[0.05]), 3),
+            'p25': round(float(q[0.25]), 3),
+            'median': round(float(q[0.5]), 3),
+            'p75': round(float(q[0.75]), 3),
+            'iqr': round(float(q[0.75] - q[0.25]), 3),
+            'p95': round(float(q[0.95]), 3),
+            'p99': round(float(q[0.99]), 3),
+            'max': round(float(q[1.0]), 3),
+        }
+
+    units = {
+        'PM2.5': 'ug/m3', 'PM10': 'ug/m3', 'SO2': 'ug/m3',
+        'NO2': 'ug/m3', 'CO': 'ug/m3', 'O3': 'ug/m3',
+        'TEMP': 'degC', 'PRES': 'hPa', 'DEWP': 'degC',
+        'RAIN': 'mm', 'WSPM': 'm/s',
+    }
+    for col in NUMERIC_COLS:
+        role = (
+            'hedef_ve_ana_girdi' if col == 'PM2.5'
+            else ('yardimci_kirletici_kapsam_disi' if col in AUX_POLLUTANT_COLS else 'pilot_meteoroloji_girdisi')
+        )
+        rows.append(summarize_series(col, 'hourly_raw', role, units[col], data[col], len(data)))
+
+    daily_specs = [
+        ('target_pm25_next_day', 'hedef_d_plus_1', 'ug/m3'),
+        ('pm25_mean', 'ana_girdi_gunluk_d', 'ug/m3'),
+        ('temp_mean', 'pilot_meteoroloji_gunluk', 'degC'),
+        ('pres_mean', 'pilot_meteoroloji_gunluk', 'hPa'),
+        ('dewp_mean', 'pilot_meteoroloji_gunluk', 'degC'),
+        ('rain_sum', 'pilot_meteoroloji_gunluk', 'mm/day'),
+        ('wspm_mean', 'pilot_meteoroloji_gunluk', 'm/s'),
+        ('pm10_mean', 'yardimci_kirletici_kapsam_disi', 'ug/m3'),
+        ('so2_mean', 'yardimci_kirletici_kapsam_disi', 'ug/m3'),
+        ('no2_mean', 'yardimci_kirletici_kapsam_disi', 'ug/m3'),
+        ('co_mean', 'yardimci_kirletici_kapsam_disi', 'ug/m3'),
+        ('o3_mean', 'yardimci_kirletici_kapsam_disi', 'ug/m3'),
+    ]
+    for col, role, unit in daily_specs:
+        rows.append(summarize_series(col, 'station_day', role, unit, daily[col], len(daily)))
+
+    for split_name in ['train', 'validation', 'test']:
+        sub = daily[daily['target_pm25_next_day'].notna() & (daily['split'] == split_name)]
+        rows.append(
+            summarize_series(
+                f'target_pm25_next_day [{split_name}]',
+                'split_subset',
+                'hedef_bolme_dagilimi',
+                'ug/m3',
+                sub['target_pm25_next_day'],
+                len(sub),
+            )
+        )
+    return pd.DataFrame(rows)
+
+
+def compute_correlations_table(daily: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    feature_specs = [
+        ('pm25_mean (lag 0, gun d)', daily['pm25_mean'], 'pilot_ana_girdi'),
+        ('pm25_lag1 (gun d-1)', daily.groupby('station')['pm25_mean'].shift(1), 'pilot_gecmis_girdisi'),
+        ('pm25_lag2 (gun d-2)', daily.groupby('station')['pm25_mean'].shift(2), 'pilot_gecmis_girdisi'),
+        ('pm25_lag3 (gun d-3)', daily.groupby('station')['pm25_mean'].shift(3), 'pilot_gecmis_girdisi'),
+        ('pm25_lag7 (gun d-7)', daily.groupby('station')['pm25_mean'].shift(7), 'pilot_gecmis_girdisi'),
+        ('pm25_lag14 (gun d-14)', daily.groupby('station')['pm25_mean'].shift(14), 'pilot_gecmis_girdisi'),
+        ('pm25_lag21 (gun d-21)', daily.groupby('station')['pm25_mean'].shift(21), 'pilot_gecmis_girdisi'),
+        ('pm25_lag28 (gun d-28)', daily.groupby('station')['pm25_mean'].shift(28), 'pilot_gecmis_girdisi'),
+        ('pm25_roll7_mean (7g ortalama)', daily.groupby('station')['pm25_mean'].transform(lambda s: s.rolling(7, min_periods=1).mean()), 'pilot_pencere_ozeti'),
+        ('pm25_roll14_mean (14g ortalama)', daily.groupby('station')['pm25_mean'].transform(lambda s: s.rolling(14, min_periods=1).mean()), 'pilot_pencere_ozeti'),
+        ('pm25_roll28_mean (28g ortalama)', daily.groupby('station')['pm25_mean'].transform(lambda s: s.rolling(28, min_periods=1).mean()), 'pilot_pencere_ozeti'),
+        ('temp_mean (gun d)', daily['temp_mean'], 'pilot_meteoroloji_girdisi'),
+        ('pres_mean (gun d)', daily['pres_mean'], 'pilot_meteoroloji_girdisi'),
+        ('dewp_mean (gun d)', daily['dewp_mean'], 'pilot_meteoroloji_girdisi'),
+        ('rain_sum (gun d)', daily['rain_sum'], 'pilot_meteoroloji_girdisi'),
+        ('wspm_mean (gun d)', daily['wspm_mean'], 'pilot_meteoroloji_girdisi'),
+        ('pm10_mean (gun d)', daily['pm10_mean'], 'yardimci_kirletici_kapsam_disi'),
+        ('so2_mean (gun d)', daily['so2_mean'], 'yardimci_kirletici_kapsam_disi'),
+        ('no2_mean (gun d)', daily['no2_mean'], 'yardimci_kirletici_kapsam_disi'),
+        ('co_mean (gun d)', daily['co_mean'], 'yardimci_kirletici_kapsam_disi'),
+        ('o3_mean (gun d)', daily['o3_mean'], 'yardimci_kirletici_kapsam_disi'),
+    ]
+    for label, series, role in feature_specs:
+        pair_same = pd.DataFrame({'x': series, 'y': daily['pm25_mean']}).dropna()
+        pair_next = pd.DataFrame({'x': series, 'y': daily['target_pm25_next_day']}).dropna()
+        rows.append({
+            'feature': label,
+            'pilot_role': role,
+            'n_pairs_next_day': int(len(pair_next)),
+            'pearson_same_day_d': round(float(pair_same['x'].corr(pair_same['y'], method='pearson')), 4),
+            'spearman_same_day_d': round(float(pair_same['x'].corr(pair_same['y'], method='spearman')), 4),
+            'pearson_target_d_plus_1': round(float(pair_next['x'].corr(pair_next['y'], method='pearson')), 4),
+            'spearman_target_d_plus_1': round(float(pair_next['x'].corr(pair_next['y'], method='spearman')), 4),
+        })
+    return pd.DataFrame(rows)
+
+
+def compute_monthly_regime_table(daily: pd.DataFrame) -> pd.DataFrame:
+    valid = daily[daily['target_pm25_next_day'].notna()].copy()
+    valid['year_month'] = valid['target_date'].dt.to_period('M').astype(str)
+    all_ym = daily['date'].dt.to_period('M').astype(str)
+    below18_by_ym = daily.assign(ym=all_ym).groupby('ym')['pm25_hours'].apply(lambda s: int((s < 18).sum()))
+
+    rows = []
+    for ym, g in valid.groupby('year_month'):
+        s = g['target_pm25_next_day']
+        if ym >= '2016-09':
+            phase = 'locked_test_6m'
+        elif ym >= '2015-06':
+            phase = 'pilot_eval_15m'
+        else:
+            phase = 'initial_history'
+        rows.append({
+            'target_year_month': ym,
+            'protocol_phase': phase,
+            'usable_targets': int(len(s)),
+            'days_below_18h_in_month': int(below18_by_ym.get(ym, 0)),
+            'target_mean': round(float(s.mean()), 3),
+            'target_std': round(float(s.std()), 3),
+            'target_median': round(float(s.median()), 3),
+            'target_iqr': round(float(s.quantile(0.75) - s.quantile(0.25)), 3),
+            'target_p95': round(float(s.quantile(0.95)), 3),
+            'target_max': round(float(s.max()), 3),
+        })
+    return pd.DataFrame(rows)
+
+
+def compute_window_coverage(daily: pd.DataFrame) -> dict:
+    has_target = daily['target_pm25_next_day'].notna()
+    after_warmup = daily['date'] >= pd.Timestamp('2013-03-28')
+    coverage = {}
+    for w in [1, 7, 14, 28]:
+        cnt_all = daily.groupby('station')['pm25_mean'].transform(lambda s: s.rolling(w, min_periods=w).count())
+        cnt_any = daily.groupby('station')['pm25_mean'].transform(lambda s: s.rolling(w, min_periods=1).count())
+        coverage[f'window_{w}d'] = {
+            'complete_window_all_dates': int((has_target & (cnt_all == w)).sum()),
+            'complete_window_after_28d_warmup': int((has_target & after_warmup & (cnt_all == w)).sum()),
+            'at_least_1_valid_after_28d_warmup': int((has_target & after_warmup & (cnt_any >= 1)).sum()),
+        }
+    ffill_pm25 = daily.groupby('station')['pm25_mean'].ffill()
+    coverage['unified_common_sample_after_28d_warmup'] = int(
+        (has_target & after_warmup & ffill_pm25.notna()).sum()
+    )
+    return coverage
+
+
+def compute_anomalies_and_leakage_table(
+    data: pd.DataFrame, daily: pd.DataFrame, window_cov: dict
+) -> pd.DataFrame:
+    both_pm = data[['PM2.5', 'PM10']].dropna()
+    pm25_gt_pm10 = int((both_pm['PM2.5'] > both_pm['PM10']).sum())
+    pm25_gt_pm10_10 = int((both_pm['PM2.5'] - both_pm['PM10'] > 10.0).sum())
+    both_td = data[['TEMP', 'DEWP']].dropna()
+    dewp_gt_temp = int((both_td['DEWP'] > both_td['TEMP']).sum())
+    all_poll_na = int(data[POLLUTANT_COLS].isna().all(axis=1).sum())
+    all_met_na = int(data[MET_NUM_COLS].isna().all(axis=1).sum())
+    rain_zero = int((data['RAIN'] == 0).sum())
+    rain_valid = int(data['RAIN'].notna().sum())
+
+    rows = [
+        {
+            'diagnostic_id': 'D1_TARGET_RIGHT_SKEW_AND_EXTREMES',
+            'category': 'Dagilim ve Aykiri Deger',
+            'scope': 'PM2.5 (saatlik ve gunluk hedef)',
+            'observed_evidence': (
+                f"Saatlik PM2.5 carpiklik={data['PM2.5'].skew():.2f}, p95=242, p99=370, maks=999 ug/m3 (>=500: {int((data['PM2.5'] >= 500).sum())} saat, ==999: {int((data['PM2.5'] == 999).sum())} saat). "
+                f"Gunluk hedef (n=17.152) ortalama=79.60, medyan=60.44, std=68.84, carpiklik=1.85, p95=224.04, maks=567.42 ug/m3."
+            ),
+            'modeling_impact_and_decision': (
+                'Kisin gercek agir sis/kirlilik ataklari oldugu icin hedef degerler kirpilmayacak (winsorize edilmeyecek). '
+                'Ana metrik aykiri degerlere daha dayanikli olan MAE, yardimci metrik kuyruk hatalarini izleyen RMSE olarak korunacak.'
+            ),
+        },
+        {
+            'diagnostic_id': 'D2_STRUCTURAL_MISSINGNESS_AND_GAPS',
+            'category': 'Eksik Veri Yapisi',
+            'scope': '12 istasyon, saatlik ve gunluk seriler',
+            'observed_evidence': (
+                f"Saatlik PM2.5 eksigi 8.739 (%2.08); 6 kirleticinin tamami ayni anda {all_poll_na} saatte eksik; 5 sayisal meteoroloji kolonu ayni anda {all_met_na} saatte eksik. "
+                f"En uzun kesintisiz PM2.5 kopuklugu Aotizhongxin'de 343 saat (~14.3 gun), Huairou'da 208 saat, Shunyi'de 197 saat. "
+                f"<18 gecerli saat nedeniyle 368 istasyon-gunu (%2.10) elendi."
+            ),
+            'modeling_impact_and_decision': (
+                'Eksikler tamamen rastgele (MCAR) degil, bloklu sensor kesintileridir. '
+                'Hedef (<18 saat) asla doldurulmayacak; girdi tarafinda yalniz gecmisten ileriye (nedensel) doldurma, pencere ici gecerli gun sayisi/orani ve eksiklik bayragi kullanilacak.'
+            ),
+        },
+        {
+            'diagnostic_id': 'D3_WINDOW_SAMPLE_MISMATCH_RISK',
+            'category': 'Orneklem Tutarliligi / Kırılganlık Tuzagi',
+            'scope': '7, 14 ve 28 gunluk gecmis pencereleri',
+            'observed_evidence': (
+                f"28 gunluk isinma sonrasi tam pencere (eksiksiz gecmis) sartinda gecerli hedef sayisi: 7 gunde {window_cov['window_7d']['complete_window_after_28d_warmup']}, "
+                f"14 gunde {window_cov['window_14d']['complete_window_after_28d_warmup']}, 28 gunde {window_cov['window_28d']['complete_window_after_28d_warmup']} (3.044 satirlik kayip). "
+                f"Ortak 28 gunluk isinma + nedensel gecmis kurali ile tum pencerelerde ortak {window_cov['unified_common_sample_after_28d_warmup']} satir korunuyor."
+            ),
+            'modeling_impact_and_decision': (
+                '7, 14 ve 28 gunluk kurulumlar farkli satirlarda degerlendirilirse F(t) model yerine orneklem degisimini olcer. '
+                'Tum adaylar ve 7 kurulum, 28 gunluk ortak isinma sonrasi birebir ayni degerlendirme satirlarinda puanlanacak.'
+            ),
+        },
+        {
+            'diagnostic_id': 'D4_SEASONAL_REGIME_SHIFT',
+            'category': 'Mevsimsellik ve Bolme Kaymasi',
+            'scope': 'Gelistirme (15 ay) ve kilitli test (6 ay)',
+            'observed_evidence': (
+                'Ornek statik bolmede dogrulama (Haz-Agu 2016) ortalamasi 57.22 (std 33.42, p95 117.75), kilitli test (Eyl 2016-Sub 2017) ortalamasi 92.31 (std 85.96, p95 259.56) ug/m3. '
+                'Pilot aylarda 2015-08 ortalamasi 44.15 iken 2015-12 ortalamasi 149.17 (std 125.61) ug/m3.'
+            ),
+            'modeling_impact_and_decision': (
+                'Tek bir yaz dogrulama bolmesi kis rejimini temsil edemez. 15 aylik kayan secim protokolu, 1/2/3 aylik dogrulama ve 12/18/24 aylik egitim pencereleriyle mevsim gecislerini dogrudan test edecek; takvim ozellikleri (ay sin/cos) modele eklenecek.'
+            ),
+        },
+        {
+            'diagnostic_id': 'D5_SPATIAL_DEPENDENCE_ACROSS_STATIONS',
+            'category': 'Mekansal Bagimlilik',
+            'scope': '12 istasyon gunluk PM2.5 serileri',
+            'observed_evidence': (
+                '12 istasyon arasindaki ciftli gunluk PM2.5 korelasyonu ortalama Pearson r=0.951 (min 0.876, maks 0.990), Spearman rho=0.958. '
+                'Kuzey/arka plan istasyonlari (Dingling 65.79, Huairou 69.59) ile sehir merkezi (Dongsi 86.00, Nongzhanguan 84.64) arasinda seviye farki var.'
+            ),
+            'modeling_impact_and_decision': (
+                'Istasyonlar bagimsiz tekrar (i.i.d.) sayilamaz. MAE once istasyon icinde, sonra istasyonlar arasinda esit agirlikla ozetlenecek; belirsizlik analizinde zaman bloklari korunacak ve istasyon kimligi girdi olarak kodlanacak.'
+            ),
+        },
+        {
+            'diagnostic_id': 'D6_PHYSICAL_CONSISTENCY_AND_AUX_POLLUTANTS',
+            'category': 'Fiziksel Tutarlilik ve Yardimci Kirleticiler',
+            'scope': 'PM10, SO2, NO2, CO, O3 ve meteoroloji',
+            'observed_evidence': (
+                f"Saatlik kayitlarin {pm25_gt_pm10} tanesinde (%5.18) PM2.5 > PM10 ({pm25_gt_pm10_10} saatte fark >10 ug/m3); DEWP > TEMP sayisi {dewp_gt_temp}; RAIN %96.07 sifir ({rain_zero}/{rain_valid}). "
+                'PM10 (r=0.918), CO (r=0.826), NO2 (r=0.718) ayni gun PM2.5 ile yuksek korelasyonlu; ertesi gun hedefiyle r=0.50-0.53.'
+            ),
+            'modeling_impact_and_decision': (
+                'Diger 5 kirletici (PM10, SO2, NO2, CO, O3) pilot kapsam disi yardimci EDA teshisi olarak incelendi; pilot model girdilerine alinmayacak. '
+                'RAIN degiskenindeki asiri sifir yigilmasi ve carpiklik nedeniyle toplam yagis ve yagisli saat/gun gostergesi birlikte degerlendirilecek.'
+            ),
+        },
+        {
+            'diagnostic_id': 'D7_TEMPORAL_LEAKAGE_BOUNDARIES',
+            'category': 'Veri Sizintisi (Leakage) Denetimi',
+            'scope': 'Hedef eslestirme, pencereleme ve on isleme',
+            'observed_evidence': (
+                'd+1 gununun gercek meteorolojisi ve kirleticileri d gunu sonunda bilinmez (ayni gun PM2.5-WSPM r=-0.386, PM2.5-PM10 r=0.918). '
+                'Ayrica d gunu hedefi d+1 oldugundan, t secim ayi basinda d = t - 1 gununun etiketi t gunune sarkar.'
+            ),
+            'modeling_impact_and_decision': (
+                'd+1 tahmininde yalnizca <= d gunu sonunda bilinen gecmis PM2.5 ve meteoroloji ozetleri kullanilacak. '
+                'Egitim/dogrulama bolmesi target_date (d+1) uzerinden yapilacak; doldurma ve olcekleme parametreleri yalnizca ilgili egitim penceresinde ogrenilecek.'
+            ),
+        },
+    ]
+    return pd.DataFrame(rows)
+
+
+def generate_figures(
+    data: pd.DataFrame,
+    daily: pd.DataFrame,
+    missing_df: pd.DataFrame,
+    station_df: pd.DataFrame,
+    corr_df: pd.DataFrame,
+    monthly_df: pd.DataFrame,
+    window_cov: dict,
+) -> list:
+    plt.rcParams.update({
+        'font.size': 10,
+        'axes.titlesize': 11,
+        'axes.labelsize': 10,
+        'xtick.labelsize': 9,
+        'ytick.labelsize': 9,
+        'legend.fontsize': 9,
+        'figure.titlesize': 12,
+    })
+    valid = daily[daily['target_pm25_next_day'].notna()].copy()
+
+    # Figure 1: Target distribution (linear + log1p) and split comparison
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.6), dpi=160)
+    y = valid['target_pm25_next_day']
+    axes[0].hist(y, bins=55, color='#2b5c8f', edgecolor='white', alpha=0.9)
+    axes[0].axvline(y.mean(), color='#d95f02', linestyle='--', linewidth=1.8, label=f'Ortalama: {y.mean():.1f}')
+    axes[0].axvline(y.median(), color='#1b9e77', linestyle='-', linewidth=1.8, label=f'Medyan: {y.median():.1f}')
+    axes[0].axvline(y.quantile(0.95), color='#e7298a', linestyle=':', linewidth=1.8, label=f'p95: {y.quantile(0.95):.1f}')
+    axes[0].set_title('A) Günlük Hedef PM2.5 Dağılımı (n=17.152)')
+    axes[0].set_xlabel('Ertesi Gün Ortalama PM2.5 (µg/m³)')
+    axes[0].set_ylabel('İstasyon-Gün Sayısı')
+    axes[0].legend(loc='upper right')
+    axes[0].grid(axis='y', alpha=0.25)
+
+    y_log = np.log1p(y)
+    axes[1].hist(y_log, bins=45, color='#388e3c', edgecolor='white', alpha=0.9)
+    axes[1].axvline(y_log.mean(), color='#d95f02', linestyle='--', linewidth=1.8, label=f'Ortalama: {y_log.mean():.2f}')
+    axes[1].axvline(y_log.median(), color='#1b9e77', linestyle='-', linewidth=1.8, label=f'Medyan: {y_log.median():.2f}')
+    axes[1].set_title(f'B) log(1 + PM2.5) Dönüşümü (Çarpıklık: {y.skew():.2f} -> {y_log.skew():.2f})')
+    axes[1].set_xlabel('log(1 + Ertesi Gün PM2.5)')
+    axes[1].set_ylabel('İstasyon-Gün Sayısı')
+    axes[1].legend(loc='upper left')
+    axes[1].grid(axis='y', alpha=0.25)
+
+    split_order = ['train', 'validation', 'test']
+    split_labels = [
+        f"Eğitim\n(n={len(valid[valid['split']=='train'])}\nort={valid[valid['split']=='train']['target_pm25_next_day'].mean():.1f})",
+        f"Doğrulama [Yaz]\n(n={len(valid[valid['split']=='validation'])}\nort={valid[valid['split']=='validation']['target_pm25_next_day'].mean():.1f})",
+        f"Test [Sonbahar/Kış]\n(n={len(valid[valid['split']=='test'])}\nort={valid[valid['split']=='test']['target_pm25_next_day'].mean():.1f})",
+    ]
+    split_data = [valid.loc[valid['split'] == s, 'target_pm25_next_day'].to_numpy() for s in split_order]
+    bp = axes[2].boxplot(
+        split_data,
+        tick_labels=split_labels,
+        patch_artist=True,
+        showfliers=True,
+        flierprops={'marker': '.', 'markersize': 3, 'alpha': 0.35},
+    )
+    for patch, color in zip(bp['boxes'], ['#4c78a8', '#72b7b2', '#e45756']):
+        patch.set_facecolor(color)
+        patch.set_alpha(0.8)
+    axes[2].set_title('C) Örnek Zaman Bölmelerinde Hedef Rejim Farkı')
+    axes[2].set_ylabel('Ertesi Gün PM2.5 (µg/m³)')
+    axes[2].grid(axis='y', alpha=0.25)
+    fig.tight_layout()
+    fig1_path = REPORT / 'fig1_target_distribution_and_splits.png'
+    fig.savefig(fig1_path, dpi=160, metadata={'Software': 'stage5.py'})
+    plt.close(fig)
+
+    # Figure 2: Missingness structure, station <18h exclusions, and 7/14/28d window sample loss
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.8), dpi=160)
+    miss_sub = missing_df[missing_df['hourly_missing'] > 0].sort_values('hourly_missing_pct', ascending=True)
+    role_colors = [
+        '#d95f02' if r.startswith('hedef')
+        else ('#7570b3' if r.startswith('yardimci') else '#1b9e77')
+        for r in miss_sub['pilot_role']
+    ]
+    bars = axes[0].barh(miss_sub['column'], miss_sub['hourly_missing_pct'], color=role_colors, alpha=0.9)
+    axes[0].set_title('A) Saatlik Eksik Veri Oranı (%) ve Rolü')
+    axes[0].set_xlabel('Eksik Saat Oranı (%)')
+    axes[0].set_xlim(0, 5.8)
+    for bar, val in zip(bars, miss_sub['hourly_missing_pct']):
+        axes[0].text(val + 0.08, bar.get_y() + bar.get_height() / 2, f'{val:.2f}%', va='center', fontsize=8)
+    from matplotlib.patches import Patch
+    axes[0].legend(
+        handles=[
+            Patch(facecolor='#d95f02', label='Hedef / Ana Girdi (PM2.5)'),
+            Patch(facecolor='#1b9e77', label='Pilot Meteoroloji Girdisi'),
+            Patch(facecolor='#7570b3', label='Kapsam Dışı Yardımcı Kirletici'),
+        ],
+        loc='lower right',
+        fontsize=8,
+    )
+    axes[0].grid(axis='x', alpha=0.25)
+
+    st_sorted = station_df.sort_values('days_below_18h', ascending=True)
+    y_pos = np.arange(len(st_sorted))
+    axes[1].barh(y_pos - 0.18, st_sorted['days_below_18h'], height=0.36, color='#e45756', label='<18 Saat Elenen Gün (Top: 368)')
+    axes[1].barh(y_pos + 0.18, st_sorted['max_pm25_gap_hours'] / 24.0, height=0.36, color='#4c78a8', label='En Uzun Kesinti (Gün Eşdeğeri)')
+    axes[1].set_yticks(y_pos)
+    axes[1].set_yticklabels(st_sorted['station'])
+    axes[1].set_title('B) İstasyon Bazlı Elenen Gün ve Maks Kesinti')
+    axes[1].set_xlabel('Gün Sayısı')
+    axes[1].legend(loc='lower right', fontsize=8)
+    axes[1].grid(axis='x', alpha=0.25)
+
+    w_labels = ['7 Gün\nTam Pencere', '14 Gün\nTam Pencere', '28 Gün\nTam Pencere', 'Ortak 28g Isınma +\nNedensel Doldurma']
+    w_vals = [
+        window_cov['window_7d']['complete_window_after_28d_warmup'],
+        window_cov['window_14d']['complete_window_after_28d_warmup'],
+        window_cov['window_28d']['complete_window_after_28d_warmup'],
+        window_cov['unified_common_sample_after_28d_warmup'],
+    ]
+    w_colors = ['#72b7b2', '#f58518', '#e45756', '#2b5c8f']
+    wbars = axes[2].bar(w_labels, w_vals, color=w_colors, alpha=0.9, width=0.58)
+    axes[2].set_ylim(0, 19000)
+    axes[2].set_title('C) Pencere Boyuna Göre Örneklem Kaybı Riski')
+    axes[2].set_ylabel('Kullanılabilir İstasyon-Gün Sayısı')
+    for b, v in zip(wbars, w_vals):
+        axes[2].text(b.get_x() + b.get_width() / 2, v + 280, f'{v:,}', ha='center', va='bottom', fontsize=9, fontweight='bold')
+    axes[2].grid(axis='y', alpha=0.25)
+    fig.tight_layout()
+    fig2_path = REPORT / 'fig2_missingness_and_window_coverage.png'
+    fig.savefig(fig2_path, dpi=160, metadata={'Software': 'stage5.py'})
+    plt.close(fig)
+
+    # Figure 3: Monthly seasonality / regime shifts across pilot & test + station dependence
+    fig, axes = plt.subplots(1, 2, figsize=(15, 4.8), dpi=160, gridspec_kw={'width_ratios': [1.45, 1.0]})
+    m_dates = pd.to_datetime(monthly_df['target_year_month'] + '-01')
+    axes[0].plot(m_dates, monthly_df['target_mean'], color='#1f4e78', marker='o', markersize=4, linewidth=1.8, label='Aylık Ortalama')
+    axes[0].plot(m_dates, monthly_df['target_median'], color='#2ca02c', linestyle='--', linewidth=1.4, label='Aylık Medyan')
+    axes[0].fill_between(
+        m_dates,
+        monthly_df['target_median'],
+        monthly_df['target_p95'],
+        color='#9ecae1',
+        alpha=0.35,
+        label='Medyan - p95 Aralığı',
+    )
+    axes[0].axvspan(pd.Timestamp('2015-06-01'), pd.Timestamp('2016-08-31'), color='#ffd92f', alpha=0.18, label='Pilot Seçim Dönemi (15 Ay)')
+    axes[0].axvspan(pd.Timestamp('2016-09-01'), pd.Timestamp('2017-02-28'), color='#fc8d62', alpha=0.22, label='Kilitli Nihai Test (6 Ay)')
+    axes[0].set_title('A) Aylık PM2.5 Rejim Kaymaları (2013-03 - 2017-02)')
+    axes[0].set_xlabel('Hedef Ay')
+    axes[0].set_ylabel('Günlük PM2.5 (µg/m³)')
+    axes[0].legend(loc='upper left', ncol=2, fontsize=8)
+    axes[0].grid(alpha=0.25)
+
+    st_order = station_df.sort_values('target_mean', ascending=True)
+    y_st = np.arange(len(st_order))
+    axes[1].barh(y_st, st_order['target_mean'], xerr=st_order['target_std'] / np.sqrt(st_order['usable_next_day_targets']), color='#3182bd', alpha=0.85, label='Ortalama')
+    axes[1].scatter(st_order['target_median'], y_st, color='#d95f02', zorder=4, s=36, label='Medyan')
+    axes[1].set_yticks(y_st)
+    axes[1].set_yticklabels(st_order['station'])
+    axes[1].set_title('B) İstasyon Seviye Farkı (Çiftli Korelasyon Ort. r=0.951)')
+    axes[1].set_xlabel('Ertesi Gün PM2.5 (µg/m³)')
+    axes[1].legend(loc='lower right')
+    axes[1].grid(axis='x', alpha=0.25)
+    fig.tight_layout()
+    fig3_path = REPORT / 'fig3_seasonality_and_station_regimes.png'
+    fig.savefig(fig3_path, dpi=160, metadata={'Software': 'stage5.py'})
+    plt.close(fig)
+
+    # Figure 4: Autocorrelation decay & correlations (pilot meteorology vs auxiliary pollutants)
+    fig, axes = plt.subplots(1, 2, figsize=(15, 4.8), dpi=160)
+    lags = list(range(0, 29))
+    pearson_lags, spearman_lags = [], []
+    for lag in lags:
+        shifted = daily.groupby('station')['pm25_mean'].shift(lag)
+        pair = pd.DataFrame({'x': shifted, 'y': daily['target_pm25_next_day']}).dropna()
+        pearson_lags.append(pair['x'].corr(pair['y'], method='pearson'))
+        spearman_lags.append(pair['x'].corr(pair['y'], method='spearman'))
+    axes[0].plot([l + 1 for l in lags], pearson_lags, marker='o', markersize=4, color='#1f77b4', linewidth=1.8, label='Pearson r')
+    axes[0].plot([l + 1 for l in lags], spearman_lags, marker='s', markersize=3.5, color='#ff7f0e', linestyle='--', linewidth=1.5, label='Spearman rho')
+    for w_day in [7, 14, 28]:
+        axes[0].axvline(w_day, color='#636363', linestyle=':', alpha=0.7)
+        axes[0].text(w_day + 0.3, 0.48, f'{w_day}g', fontsize=8, color='#333333')
+    axes[0].set_title('A) Hedef PM2.5(d+1) ile Geçmiş Günlerin Otokorelasyonu')
+    axes[0].set_xlabel('Tahmin Ufku / Gecikme Adımı (d - k -> d + 1, gün)')
+    axes[0].set_ylabel('Korelasyon Katsayısı')
+    axes[0].legend(loc='upper right')
+    axes[0].grid(alpha=0.25)
+
+    cov_rows = corr_df[corr_df['pilot_role'].isin(['pilot_meteoroloji_girdisi', 'yardimci_kirletici_kapsam_disi'])].copy()
+    cov_rows['short_name'] = [
+        c.split(' ')[0].replace('_mean', '').replace('_sum', '').upper()
+        + (' [Kapsam Dışı]' if r == 'yardimci_kirletici_kapsam_disi' else ' [Pilot Girdi]')
+        for c, r in zip(cov_rows['feature'], cov_rows['pilot_role'])
+    ]
+    cov_rows = cov_rows.sort_values('spearman_target_d_plus_1', ascending=True)
+    y_cov = np.arange(len(cov_rows))
+    axes[1].barh(y_cov - 0.18, cov_rows['spearman_same_day_d'], height=0.35, color='#9ecae1', label='Aynı Gün PM2.5(d) [Sızıntı Riski]')
+    axes[1].barh(y_cov + 0.18, cov_rows['spearman_target_d_plus_1'], height=0.35, color='#2b5c8f', label='Ertesi Gün PM2.5(d+1) [Tahmin Sinyali]')
+    axes[1].axvline(0, color='black', linewidth=0.8)
+    axes[1].set_yticks(y_cov)
+    axes[1].set_yticklabels(cov_rows['short_name'])
+    axes[1].set_title('B) Meteoroloji ve Yardımcı Kirleticilerin Spearman Korelasyonu')
+    axes[1].set_xlabel('Spearman rho')
+    axes[1].legend(loc='lower right', fontsize=8)
+    axes[1].grid(axis='x', alpha=0.25)
+    fig.tight_layout()
+    fig4_path = REPORT / 'fig4_meteorology_lags_and_auxiliary_pollutants.png'
+    fig.savefig(fig4_path, dpi=160, metadata={'Software': 'stage5.py'})
+    plt.close(fig)
+
+    # Figure 5: Physical consistency (PM2.5 vs PM10) and extreme value / wind dispersion diagnostics
+    fig, axes = plt.subplots(1, 2, figsize=(15, 4.8), dpi=160)
+    both_pm = data[['PM2.5', 'PM10']].dropna()
+    viol = both_pm[both_pm['PM2.5'] > both_pm['PM10']]
+    ok = both_pm[both_pm['PM2.5'] <= both_pm['PM10']]
+    axes[0].scatter(ok['PM10'].iloc[::15], ok['PM2.5'].iloc[::15], s=4, alpha=0.18, color='#4c78a8', label='Normal: PM2.5 <= PM10 (1/15 örneklem)')
+    axes[0].scatter(viol['PM10'].iloc[::5], viol['PM2.5'].iloc[::5], s=6, alpha=0.35, color='#e45756', label=f'Terslik: PM2.5 > PM10 (n={len(viol):,}, %5.18)')
+    axes[0].plot([0, 1000], [0, 1000], color='black', linestyle='--', linewidth=1.2, label='Fiziksel Sınır (PM2.5 = PM10)')
+    axes[0].set_xlim(0, 1020)
+    axes[0].set_ylim(0, 1020)
+    axes[0].set_title('A) Saatlik PM2.5 ve PM10 Fiziksel Tutarlılık ve Tavan Değerler')
+    axes[0].set_xlabel('Saatlik PM10 (µg/m³)')
+    axes[0].set_ylabel('Saatlik PM2.5 (µg/m³)')
+    axes[0].legend(loc='upper left', fontsize=8)
+    axes[0].grid(alpha=0.25)
+
+    wspm_bins = pd.cut(
+        daily['wspm_mean'],
+        bins=[-0.01, 1.0, 1.5, 2.0, 3.0, 20.0],
+        labels=['<=1.0\n(Durgun)', '1.0-1.5', '1.5-2.0', '2.0-3.0', '>3.0\n(Rüzgarlı)'],
+    )
+    w_groups = [
+        daily.loc[(wspm_bins == lbl) & daily['target_pm25_next_day'].notna(), 'target_pm25_next_day'].to_numpy()
+        for lbl in ['<=1.0\n(Durgun)', '1.0-1.5', '1.5-2.0', '2.0-3.0', '>3.0\n(Rüzgarlı)']
+    ]
+    bp2 = axes[1].boxplot(
+        w_groups,
+        tick_labels=['<=1.0\n(Durgun)', '1.0-1.5', '1.5-2.0', '2.0-3.0', '>3.0\n(Rüzgarlı)'],
+        patch_artist=True,
+        showfliers=True,
+        flierprops={'marker': '.', 'markersize': 3, 'alpha': 0.3},
+    )
+    for patch in bp2['boxes']:
+        patch.set_facecolor('#72b7b2')
+        patch.set_alpha(0.85)
+    axes[1].set_title('B) Günlük Rüzgar Hızı (WSPM) Dilimlerine Göre Ertesi Gün PM2.5')
+    axes[1].set_xlabel('Günlük Ortalama Rüzgar Hızı WSPM (m/s)')
+    axes[1].set_ylabel('Ertesi Gün PM2.5 (µg/m³)')
+    axes[1].grid(axis='y', alpha=0.25)
+    fig.tight_layout()
+    fig5_path = REPORT / 'fig5_anomalies_and_physical_consistency.png'
+    fig.savefig(fig5_path, dpi=160, metadata={'Software': 'stage5.py'})
+    plt.close(fig)
+
+    return [
+        fig1_path.relative_to(ROOT).as_posix(),
+        fig2_path.relative_to(ROOT).as_posix(),
+        fig3_path.relative_to(ROOT).as_posix(),
+        fig4_path.relative_to(ROOT).as_posix(),
+        fig5_path.relative_to(ROOT).as_posix(),
+    ]
+
+
+def update_progress_docx(docx_path: Path) -> None:
+    if not docx_path.exists():
+        return
+    import docx
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    def set_cell_text(cell, text: str, sz_val: str = '16') -> None:
+        p = cell.paragraphs[0]
+        for child in list(p._p):
+            if child.tag != qn('w:pPr'):
+                p._p.remove(child)
+        r = OxmlElement('w:r')
+        rPr = OxmlElement('w:rPr')
+        sz = OxmlElement('w:sz')
+        sz.set(qn('w:val'), sz_val)
+        rPr.append(sz)
+        r.append(rPr)
+        t = OxmlElement('w:t')
+        if text.startswith(' ') or text.endswith(' '):
+            t.set(qn('xml:space'), 'preserve')
+        t.text = text
+        r.append(t)
+        p._p.append(r)
+
+    original_bytes = docx_path.read_bytes()
+    doc = docx.Document(io.BytesIO(original_bytes))
+
+    # 5.1 Veri Profil Tablosu (Table 36)
+    t51 = doc.tables[36]
+    profile_values = {
+        'Örnek sayısı': (
+            'Ham veri: 420.768 saatlik kayıt (12 istasyon × 35.064 saat, 01.03.2013–28.02.2017). '
+            'Günlük tablo: 17.532 istasyon-günü; <18 geçerli saatli 368 gün (%2,10) elendiğinde '
+            '17.152 geçerli ertesi gün hedefi (data/processed/daily_targets.csv). '
+            '28 günlük ortak ısınma + nedensel geçmiş doldurma sonrasında tüm 7/14/28 günlük kurulumlar için '
+            'ortak değerlendirme örneklemi: 16.831 istasyon-günü.'
+        ),
+        'Feature sayısı': (
+            'Ham tabloda 18 kolon: satır kimliği (No), 4 takvim/saat alanı (year, month, day, hour), '
+            'istasyon kimliği (station), hedef/ana seri (PM2.5), 6 meteoroloji alanı (TEMP, PRES, DEWP, RAIN, WSPM sayısal; '
+            'wd 16 yönlü kategorik) ve 5 diğer kirletici (PM10, SO2, NO2, CO, O3). '
+            'Pilot modellerde yalnızca geçmiş PM2.5, 6 meteoroloji değişkeninin 7/14/28 günlük özetleri, takvim ve istasyon '
+            'kimliği kullanılır; diğer 5 kirletici pilotta kapsam dışı yardımcı EDA teşhisi olarak incelenmiştir.'
+        ),
+        'Target adı ve anlamı': (
+            'target_pm25_next_day: her istasyon için d günü sonunda, yalnızca <=d günü bilinen ölçümlerle tahmin edilen '
+            'd+1 gününün (>=18 geçerli saat şartını sağlayan) günlük ortalama PM2.5 konsantrasyonu (µg/m³, sürekli regresyon hedefi).'
+        ),
+        'Sınıf dağılımı / target dağılımı': (
+            'Sağa çarpık sürekli dağılım (n=17.152): ortalama 79,60 µg/m³, std 68,84, medyan 60,44, IQR 77,30 '
+            '(p25=30,12; p75=107,43), p05=11,04, p95=224,04, p99=319,56, min 3,00, maks 567,42 µg/m³; '
+            'çarpıklık 1,85 (log1p dönüşümünde -0,26). Örnek bölmede eğitim ort. 79,41 (std 67,48), '
+            'yaz doğrulama ort. 57,22 (std 33,42, maks 156,18), sonbahar/kış test ort. 92,31 (std 85,96, maks 498,58) µg/m³.'
+        ),
+        'Eksik değer oranı': (
+            'Saatlik hücrelerde toplam 74.027 eksik: PM2.5 %2,08 (8.739 saat); meteorolojide WSPM %0,08 (318), '
+            'RAIN/PRES/TEMP/DEWP %0,09–0,10 (390–403), wd %0,43 (1.822); kapsam dışı kirleticilerde PM10 %1,53 (6.449), '
+            'SO2 %2,14 (9.021), NO2 %2,88 (12.116), O3 %3,16 (13.277), CO %4,92 (20.701). '
+            '6 kirleticinin tamamı 4.969 saatte, 5 sayısal meteoroloji alanı 309 saatte eşzamanlı eksiktir. '
+            'En uzun kesintisiz PM2.5 kopukluğu Aotizhongxin’de 343 saat (~14,3 gün), Huairou’da 208 saat, Shunyi’de 197 saattir.'
+        ),
+        'Tekrarlı kayıt': (
+            '0 tekrarlı (station, timestamp) anahtarı ve 0 eksik takvim saati. '
+            '12 istasyonun tamamı 35.064 saatlik eksiksiz zaman ızgarasına sahiptir (reports/stage4/summary.json).'
+        ),
+        'Aykırı değer ihtimali': (
+            'Yüksek: kışın gerçek ağır sis/kirlilik ataklarında saatlik PM2.5 953 saatte >=500 µg/m³ (maks 999 µg/m³: 1 saat; '
+            'PM10=999: 3 saat; CO=10.000: 56 saat sensör tavanı). Saatlik ortak gözlemlerin %5,18’inde (21.312 saat; '
+            '14.429 saatte >10 µg/m³ farkla) fiziksel olarak ters PM2.5 > PM10 ölçüm gürültüsü vardır; DEWP > TEMP 0 saattir. '
+            'RAIN saatlerin %96,07’sinde sıfırdır (çarpıklık 30,04, maks 72,5 mm/saat).'
+        ),
+        'Dengesizlik var mı?': (
+            'Sınıflandırma dengesizliği yoktur; ancak regresyon hedefinde güçlü sağ kuyruk, belirgin mevsimsel rejim kayması '
+            '(Ağustos ort. 53,44 ve 2015-08 ort. 44,15 µg/m³ iken Aralık ort. 104,52 ve 2015-12 ort. 149,17 µg/m³) '
+            've istasyonlar arası seviye farkı (kuzey arka plan Dingling ort. 65,79 vs merkez Dongsi ort. 86,00 µg/m³) mevcuttur.'
+        ),
+        'Potansiyel leakage alanları': (
+            '1) d+1 gününün gözlenen meteorolojisi veya kirleticilerinin (aynı gün PM2.5–PM10 r=0,918; PM2.5–CO r=0,826; '
+            'PM2.5–WSPM r=-0,386) d günü tahmininde girdi yapılması. 2) Seçim sınırında d = t-1 gününün etiketi d+1 = t gününe '
+            'sarktığı için bölmenin target_date yerine date üzerinden yapılması. 3) İleri-geri interpolasyon veya tüm veri '
+            'üzerinde öğrenilen doldurma/ölçekleme. 4) 7/14/28 günlük pencerelerin farklı eksik satır kümelerinde sınanması.'
+        ),
+        'Veri ön işleme ihtiyacı': (
+            '1) <18 saatlik günlük hedeflerin (368 gün) elenmesi ve doldurulmaması. '
+            '2) İlk 28 günün (01–28.03.2013) tüm kurulumlarda ortak ısınma olarak ayrılması. '
+            '3) Girdi eksikleri için yalnızca geçmişe dayalı (nedensel) doldurma, pencere içi geçerli gün oranı/eksiklik bayrağı '
+            've yalnız ilgili eğitim penceresinde öğrenilen medyan/ölçekleme (Ridge için StandardScaler). '
+            '4) Takvim (ay döngüsü), rüzgâr yönü/hızı ve istasyon kimliği kodlaması.'
+        ),
+    }
+    for row in t51.rows[1:]:
+        key = row.cells[0].text.strip()
+        if key in profile_values:
+            set_cell_text(row.cells[1], profile_values[key])
+
+    # 5.2 Zorunlu EDA Çıktıları - Figür / Tablo listesi (Table 37)
+    t52 = doc.tables[37]
+    fig_rows = [
+        (
+            'reports/stage5/fig1_target_distribution_and_splits.png; '
+            'reports/stage5/feature_distributions.csv; '
+            'reports/stage4/head.csv; reports/stage4/schema.csv',
+            'Ham şema (420.768×18), ilk 10 satır ve günlük ertesi gün PM2.5 hedefinin (n=17.152) sağa çarpık dağılımı: '
+            'ort. 79,60 µg/m³, std 68,84, medyan 60,44, IQR 77,30, p95 224,04, maks 567,42 µg/m³, çarpıklık 1,85 '
+            '(log1p ile -0,26). Örnek bölmede yaz doğrulama ort. 57,22 (std 33,42), sonbahar/kış test ort. 92,31 (std 85,96) µg/m³.',
+            'Sağ kuyruktaki gerçek kış kirlilik ataklarını silmemek için hedef kırpılmayacak; uç değerlere daha dayanıklı '
+            'ana metrik MAE (µg/m³), kuyruk hatalarını izleyen yardımcı metrik RMSE olacak. Tek yaz doğrulaması kış rejimini '
+            'temsil etmediğinden 15 aylık kayan seçim protokolü uygulanacak.',
+        ),
+        (
+            'reports/stage5/fig2_missingness_and_window_coverage.png; '
+            'reports/stage5/missingness_summary.csv; '
+            'reports/stage5/station_missingness_and_regimes.csv',
+            'Saatlik eksikler (PM2.5 %2,08; meteoroloji %0,08–0,43; kapsam dışı kirleticiler %1,53–4,92; 4.969 saatte 6 kirletici '
+            'eşzamanlı eksik), istasyon bazlı <18 saat elenen 368 gün (en uzun kesinti Aotizhongxin 343 saat, Huairou 208 saat) '
+            've eksiksiz pencere şartında 7/14/28 gün örneklem kaybı (15.548 / 14.428 / 12.504 satır; 3.044 satır fark).',
+            '<18 saatlik hedefler doldurulmayacak. 7/14/28 günlük kurulumların farklı satırlarda sınanıp F(t) ölçüsünü '
+            'örneklem farkıyla bozmasını önlemek için ilk 28 gün ortak ısınma ayrılacak; nedensel geçmiş doldurma ve '
+            'eksiklik bayraklarıyla tüm kurulumlar aynı 16.831 satırda puanlanacak.',
+        ),
+        (
+            'reports/stage5/fig3_seasonality_and_station_regimes.png; '
+            'reports/stage5/monthly_regime_summary.csv',
+            '48 aylık seride sert mevsimsel rejim geçişleri (2015-08 ort. 44,15 vs 2015-12 ort. 149,17 µg/m³; 15 pilot ay ve '
+            '6 kilitli test ayı sınırları) ile 12 istasyonun seviye farkı (Dingling 65,79 vs Dongsi 86,00 µg/m³) ve '
+            'istasyonlar arası yüksek eşzamanlı korelasyon (ortalama Pearson r=0,951, Spearman rho=0,958).',
+            'İstasyonlar bağımsız tekrar (i.i.d.) sayılamaz; MAE önce istasyon içinde sonra istasyonlar arasında eşit ağırlıkla '
+            'özetlenecek ve belirsizlik analizinde zaman blokları korunacak. Takvim (ay döngüsü) ve istasyon kimliği '
+            'modele temel girdi olarak eklenecek.',
+        ),
+        (
+            'reports/stage5/fig4_meteorology_lags_and_auxiliary_pollutants.png; '
+            'reports/stage5/correlations_and_lags.csv',
+            'Günlük PM2.5 otokorelasyonunun gecikmeyle sönümlenmesi (d ile d+1 arası r=0,559, rho=0,529; lag-1 r=0,207; '
+            '7/14/28g pencere ortalamaları r=0,237/0,237/0,226), meteoroloji sinyali (WSPM r=-0,370, TEMP r=-0,178, PRES r=+0,162) '
+            've kapsam dışı 5 yardımcı kirleticinin (PM10, SO2, NO2, CO, O3) aynı gün (r=0,50–0,92) ve ertesi gün (r=0,36–0,53) ilişkileri.',
+            'Lag-0 PM2.5 en güçlü sinyal olduğundan Persistence (yarın=bugün) zorunlu B0 referansıdır. d+1 gününün gözlenen '
+            'meteorolojisi ve kirleticileri sızıntı sayılır; pilotta yalnızca <=d günü bilinen PM2.5 ve 6 meteoroloji özeti '
+            'kullanılacak, diğer 5 kirletici pilot model girdisi dışında bırakılacaktır.',
+        ),
+        (
+            'reports/stage5/fig5_anomalies_and_physical_consistency.png; '
+            'reports/stage5/anomalies_and_leakage_audit.csv; '
+            'reports/stage5/summary.json',
+            'Saatlik ortak kayıtlarda fiziksel terslik olan PM2.5 > PM10 gözlemleri (21.312 saat, %5,18; >10 µg/m³ fark: 14.429 saat), '
+            'sensör tavanları (PM2.5=999: 1 saat; PM10=999: 3 saat; CO=10.000: 56 saat), DEWP > TEMP (0 saat), '
+            'RAIN sıfır yığılması (%96,07 sıfır, çarpıklık 30,04) ve durgun rüzgârda (WSPM <=1 m/s) yükselen PM2.5 dağılımı.',
+            'PM10 ile çift cihaz ölçüm farkları diğer kirleticileri pilotta dışarıda tutma kararını destekler. '
+            'RAIN için toplam yağışla birlikte yağışlı saat/gün göstergesi değerlendirilecek; tüm doldurma ve ölçekleme '
+            'parametreleri yalnızca ilgili eğitim penceresinde öğrenilerek sızıntı engellenecektir.',
+        ),
+    ]
+    for r_idx, (col0, col1, col2) in enumerate(fig_rows, start=1):
+        set_cell_text(t52.rows[r_idx].cells[0], col0)
+        set_cell_text(t52.rows[r_idx].cells[1], col1)
+        set_cell_text(t52.rows[r_idx].cells[2], col2)
+
+    # EDA sonucunda alınan kararlar kutusu (Table 38)
+    t53 = doc.tables[38]
+    p_box = t53.rows[0].cells[0].paragraphs[0]
+    for child in list(p_box._p):
+        if child.tag != qn('w:pPr'):
+            p_box._p.remove(child)
+    r_title = OxmlElement('w:r')
+    rPr_title = OxmlElement('w:rPr')
+    b_el = OxmlElement('w:b')
+    sz_title = OxmlElement('w:sz')
+    sz_title.set(qn('w:val'), '17')
+    rPr_title.append(b_el)
+    rPr_title.append(sz_title)
+    r_title.append(rPr_title)
+    t_title = OxmlElement('w:t')
+    t_title.text = 'EDA sonucunda alınan kararlar'
+    r_title.append(t_title)
+    p_box._p.append(r_title)
+
+    decisions = [
+        '• Ortak değerlendirme örneklemi ve 28 günlük ısınma: Eksiksiz pencere şartı arandığında 7, 14 ve 28 günlük kurulumların kullanılabilir hedef sayısı 15.548, 14.428 ve 12.504 satıra düşmektedir (3.044 satır fark). Kırılganlık ölçüsü F(t)’nin örneklem değişimiyle karışmaması için ilk 28 gün (01–28.03.2013) ortak ısınma ayrılacak ve nedensel geçmiş doldurma ile tüm kurulumlar aynı 16.831 istasyon-gününde değerlendirilecektir.',
+        '• Nedensel (causal) eksik veri işleme: Eksikler bloklu sensör kesintilerinden (Aotizhongxin 343 saat, Huairou 208 saat, Shunyi 197 saat) kaynaklandığından <18 saatlik günlük hedefler (368 gün) asla doldurulmayacak; girdi özetlerinde ileri-geri interpolasyon yapılmayacak, yalnızca <=d günü geçmişten ileriye doldurma, geçerli gün oranı/eksiklik bayrağı ve yalnız ilgili eğitim penceresinde öğrenilen medyan yedeklemesi kullanılacaktır.',
+        '• Uç değerlerin korunması ve metrik seçimi: Kış aylarındaki yüksek PM2.5 değerleri (günlük maks 567,42 µg/m³) gerçek ağır sis/kirlilik rejimlerini yansıttığından hedef kırpılmayacaktır. Sağ kuyruk etkisini dengelemek için ana seçim metriği MAE (µg/m³), uç hataları izleyen yardımcı metrik RMSE olacaktır.',
+        '• Mevsimsel rejim kayması ve mekânsal bağımlılık: Yaz doğrulama (ort. 57,22 µg/m³) ile sonbahar/kış test (ort. 92,31 µg/m³; 2015-12 ort. 149,17 µg/m³) arasındaki sert rejim farkı nedeniyle tek statik doğrulama yerine 15 aylık kayan seçim protokolü uygulanacak; istasyonlar arası yüksek korelasyon (ortalama Pearson r=0,951) nedeniyle MAE önce istasyon içinde sonra istasyonlar arasında eşit ağırlıkla özetlenecek ve belirsizlik analizinde zaman blokları korunacaktır.',
+        '• Pilot girdi kapsamı ve sızıntı sınırı: Diğer 5 kirletici (PM10, SO2, NO2, CO, O3) Aşama 5 EDA’da pilot kapsam dışı yardımcı teşhis olarak incelenmiş olup pilot model girdilerine alınmayacaktır (pilotta yalnızca geçmiş PM2.5, 6 meteoroloji değişkeni, takvim ve istasyon kimliği kullanılacaktır). Eğitim/doğrulama/test sınırları sızıntıyı önlemek için target_date (d+1) üzerinden kesilecektir.',
+    ]
+    r_body = OxmlElement('w:r')
+    rPr_body = OxmlElement('w:rPr')
+    sz_body = OxmlElement('w:sz')
+    sz_body.set(qn('w:val'), '16')
+    rPr_body.append(sz_body)
+    r_body.append(rPr_body)
+    for line in decisions:
+        r_body.append(OxmlElement('w:br'))
+        t_el = OxmlElement('w:t')
+        t_el.text = line
+        r_body.append(t_el)
+    p_box._p.append(r_body)
+
+    # Aşama 5 Kontrolü (Table 39)
+    t54 = doc.tables[39]
+    control_values = {
+        'Durum': '[x] Hazır — ham veri teşhisi, kapsam dışı yardımcı kirletici analizi, sızıntı/örneklem denetimi ve EDA çıktıları tamamlandı.',
+        'Teslim tarihi': 'Güncelleme: 29.10.2026. Resmi teslim tarihi ders planına göre belirlenecek.',
+        'Teslim edilen dosya/link': 'src/stage5.py; reports/stage5/ (5 PNG figür, 6 CSV tablo, summary.json); README.md; requirements.txt.',
+        'En önemli kanıt': (
+            '420.768 saatlik kayıt ve 17.532 istasyon-gününde dağılım, bloklu eksiklik (maks 343 saat), 7/14/28 gün örneklem kaybı '
+            '(15.548 vs 12.504; ortak kuralla 16.831), mevsimsel rejim farkı (yaz 57,22 vs kış test 92,31 µg/m³), istasyon bağımlılığı '
+            '(r=0,951) ve PM2.5 > PM10 (%5,18) anomalileri kanıtlandı.'
+        ),
+        'Açık kalan karar': (
+            'Aşama 6’da ortak 16.831 satırlık değerlendirme örneklemi üzerinde 7/14/28 günlük nedensel özellik matrisinin (X/y) '
+            'kurulması ve 4 aday modelin (Persistence, Ridge, RF, XGBoost) baseline deneylerinin çalıştırılması.'
+        ),
+        'Öğretim elemanı notu': 'Öğretim elemanı değerlendirmesine ayrılmıştır.',
+    }
+    for row in t54.rows[1:]:
+        key = row.cells[0].text.strip()
+        if key in control_values:
+            set_cell_text(row.cells[1], control_values[key])
+
+    buf = io.BytesIO()
+    doc.save(buf)
+    with zipfile.ZipFile(io.BytesIO( buf.getvalue())) as z_mod:
+        new_doc_xml = z_mod.read('word/document.xml')
+
+    out_buf = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(original_bytes), 'r') as z_in:
+        with zipfile.ZipFile(out_buf, 'w') as z_out:
+            for info in z_in.infolist():
+                payload = new_doc_xml if info.filename == 'word/document.xml' else z_in.read(info.filename)
+                z_out.writestr(info, payload)
+    docx_path.write_bytes(out_buf.getvalue())
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--download', action='store_true')
+    args = parser.parse_args()
+
+    REPORT.mkdir(parents=True, exist_ok=True)
+    data = load_raw_data(download=args.download)
+    daily = build_daily_frame(data)
+
+    if DAILY_TARGETS.exists():
+        stage4_targets = pd.read_csv(DAILY_TARGETS, parse_dates=['date', 'target_date'])
+        valid_daily = daily[daily['target_pm25_next_day'].notna()]
+        if len(stage4_targets) != len(valid_daily):
+            raise ValueError('Mismatch between stage4 daily_targets.csv and stage5 target count')
+
+    missing_df = compute_missingness_table(data, daily)
+    station_df = compute_station_table(data, daily)
+    dist_df = compute_distributions_table(data, daily)
+    corr_df = compute_correlations_table(daily)
+    monthly_df = compute_monthly_regime_table(daily)
+    window_cov = compute_window_coverage(daily)
+    anomalies_df = compute_anomalies_and_leakage_table(data, daily, window_cov)
+
+    missing_df.to_csv(REPORT / 'missingness_summary.csv', index=False, lineterminator='\n')
+    station_df.to_csv(REPORT / 'station_missingness_and_regimes.csv', index=False, lineterminator='\n')
+    dist_df.to_csv(REPORT / 'feature_distributions.csv', index=False, lineterminator='\n')
+    corr_df.to_csv(REPORT / 'correlations_and_lags.csv', index=False, lineterminator='\n')
+    monthly_df.to_csv(REPORT / 'monthly_regime_summary.csv', index=False, lineterminator='\n')
+    anomalies_df.to_csv(REPORT / 'anomalies_and_leakage_audit.csv', index=False, lineterminator='\n')
+
+    figure_paths = generate_figures(
+        data, daily, missing_df, station_df, corr_df, monthly_df, window_cov
+    )
+
+    piv = daily.pivot(index='date', columns='station', values='pm25_mean')
+    p_corr = piv.corr(method='pearson').values
+    s_corr = piv.corr(method='spearman').values
+    tri = np.triu_indices_from(p_corr, k=1)
+
+    both_pm = data[['PM2.5', 'PM10']].dropna()
+    valid_targets = daily[daily['target_pm25_next_day'].notna()]['target_pm25_next_day']
+
+    summary = {
+        'raw_shape': [int(len(data)), int(data.shape[1] - 2)],
+        'station_count': int(data['station'].nunique()),
+        'station_days_total': int(len(daily)),
+        'days_below_18_hours': int((daily['pm25_hours'] < 18).sum()),
+        'usable_next_day_targets': int(len(valid_targets)),
+        'target_distribution': {
+            'mean': round(float(valid_targets.mean()), 4),
+            'std': round(float(valid_targets.std()), 4),
+            'median': round(float(valid_targets.median()), 4),
+            'iqr': round(float(valid_targets.quantile(0.75) - valid_targets.quantile(0.25)), 4),
+            'p05': round(float(valid_targets.quantile(0.05)), 4),
+            'p95': round(float(valid_targets.quantile(0.95)), 4),
+            'p99': round(float(valid_targets.quantile(0.99)), 4),
+            'max': round(float(valid_targets.max()), 4),
+            'skewness': round(float(valid_targets.skew()), 4),
+            'log1p_skewness': round(float(np.log1p(valid_targets).skew()), 4),
+        },
+        'split_target_summary': {
+            sp: {
+                'rows': int(len(g)),
+                'mean': round(float(g['target_pm25_next_day'].mean()), 4),
+                'std': round(float(g['target_pm25_next_day'].std()), 4),
+                'median': round(float(g['target_pm25_next_day'].median()), 4),
+                'p95': round(float(g['target_pm25_next_day'].quantile(0.95)), 4),
+                'max': round(float(g['target_pm25_next_day'].max()), 4),
+            }
+            for sp, g in daily[daily['target_pm25_next_day'].notna()].groupby('split')
+        },
+        'missingness_highlights': {
+            'total_hourly_missing_cells': int(data[POLLUTANT_COLS + MET_NUM_COLS + ['wd']].isna().sum().sum()),
+            'pm25_hourly_missing': int(data['PM2.5'].isna().sum()),
+            'pm25_hourly_missing_pct': round(float(data['PM2.5'].isna().mean() * 100.0), 4),
+            'all_6_pollutants_simultaneously_missing_hours': int(data[POLLUTANT_COLS].isna().all(axis=1).sum()),
+            'all_5_numeric_met_simultaneously_missing_hours': int(data[MET_NUM_COLS].isna().all(axis=1).sum()),
+            'max_consecutive_pm25_missing_hours': {
+                row['station']: int(row['max_pm25_gap_hours'])
+                for _, row in station_df.iterrows()
+            },
+        },
+        'window_coverage_audit': window_cov,
+        'inter_station_pm25_correlation': {
+            'pearson_mean': round(float(p_corr[tri].mean()), 4),
+            'pearson_min': round(float(p_corr[tri].min()), 4),
+            'pearson_max': round(float(p_corr[tri].max()), 4),
+            'spearman_mean': round(float(s_corr[tri].mean()), 4),
+            'spearman_min': round(float(s_corr[tri].min()), 4),
+            'spearman_max': round(float(s_corr[tri].max()), 4),
+        },
+        'physical_and_sensor_anomalies': {
+            'hourly_pm25_gt_pm10_count': int((both_pm['PM2.5'] > both_pm['PM10']).sum()),
+            'hourly_pm25_gt_pm10_pct': round(float((both_pm['PM2.5'] > both_pm['PM10']).mean() * 100.0), 4),
+            'hourly_pm25_gt_pm10_by_10ug_count': int((both_pm['PM2.5'] - both_pm['PM10'] > 10.0).sum()),
+            'hourly_dewp_gt_temp_count': int((data[['TEMP', 'DEWP']].dropna().eval('DEWP > TEMP')).sum()),
+            'hourly_pm25_ge_500': int((data['PM2.5'] >= 500).sum()),
+            'hourly_pm25_eq_999': int((data['PM2.5'] == 999).sum()),
+            'hourly_pm10_eq_999': int((data['PM10'] == 999).sum()),
+            'hourly_co_eq_10000': int((data['CO'] == 10000).sum()),
+            'hourly_rain_zero_pct': round(float((data['RAIN'] == 0).sum() / data['RAIN'].notna().sum() * 100.0), 4),
+        },
+        'auxiliary_pollutants_policy': (
+            'PM10, SO2, NO2, CO, and O3 are analyzed in Stage 5 EDA as out-of-pilot-scope auxiliary diagnostics '
+            'and excluded from pilot model inputs (only PM2.5, meteorology, calendar, and station ID are used in pilot).'
+        ),
+        'figures': figure_paths,
+        'tables': [
+            'reports/stage5/missingness_summary.csv',
+            'reports/stage5/station_missingness_and_regimes.csv',
+            'reports/stage5/feature_distributions.csv',
+            'reports/stage5/correlations_and_lags.csv',
+            'reports/stage5/monthly_regime_summary.csv',
+            'reports/stage5/anomalies_and_leakage_audit.csv',
+        ],
+        'scope': 'Stage 5 EDA and raw data diagnostics only. No model training, hyperparameter tuning, or test evaluation.',
+    }
+    (REPORT / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
+    update_progress_docx(ROOT / 'reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx')
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == '__main__':
+    main()
+

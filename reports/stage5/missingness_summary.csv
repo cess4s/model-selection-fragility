@@ -1,0 +1,19 @@
+column,dtype,pilot_role,hourly_missing,hourly_missing_pct,daily_missing_or_invalid,daily_missing_pct,max_consecutive_missing_hours
+No,int64,kimlik_zaman (model disi),0,0.0,0,0.0,0
+year,int64,kimlik_zaman (takvim girdisi),0,0.0,0,0.0,0
+month,int64,kimlik_zaman (takvim girdisi),0,0.0,0,0.0,0
+day,int64,kimlik_zaman (takvim girdisi),0,0.0,0,0.0,0
+hour,int64,kimlik_zaman (gunluk ozette toplanir),0,0.0,0,0.0,0
+station,object,kimlik_zaman (istasyon kimligi),0,0.0,0,0.0,0
+PM2.5,float64,hedef_ve_ana_girdi (pilot kapsaminda),8739,2.0769,368,2.099,343
+PM10,float64,yardimci_kirletici (pilot kapsam disi EDA teshisi),6449,1.5327,44,0.251,343
+SO2,float64,yardimci_kirletici (pilot kapsam disi EDA teshisi),9021,2.1439,85,0.4848,457
+NO2,float64,yardimci_kirletici (pilot kapsam disi EDA teshisi),12116,2.8795,138,0.7871,900
+CO,float64,yardimci_kirletici (pilot kapsam disi EDA teshisi),20701,4.9198,373,2.1275,1517
+O3,float64,yardimci_kirletici (pilot kapsam disi EDA teshisi),13277,3.1554,121,0.6902,497
+TEMP,float64,meteoroloji_girdisi (pilot kapsaminda),398,0.0946,0,0.0,7
+PRES,float64,meteoroloji_girdisi (pilot kapsaminda),393,0.0934,0,0.0,7
+DEWP,float64,meteoroloji_girdisi (pilot kapsaminda),403,0.0958,0,0.0,7
+RAIN,float64,meteoroloji_girdisi (pilot kapsaminda),390,0.0927,0,0.0,6
+WSPM,float64,meteoroloji_girdisi (pilot kapsaminda),318,0.0756,0,0.0,5
+wd,object,"meteoroloji_girdisi (pilot kapsaminda, kategorik)",1822,0.433,0,0.0,13

@@ -1,0 +1,128 @@
+{
+  "raw_shape": [
+    420768,
+    18
+  ],
+  "station_count": 12,
+  "station_days_total": 17532,
+  "days_below_18_hours": 368,
+  "usable_next_day_targets": 17152,
+  "target_distribution": {
+    "mean": 79.6044,
+    "std": 68.8353,
+    "median": 60.4375,
+    "iqr": 77.3021,
+    "p05": 11.0417,
+    "p95": 224.0375,
+    "p99": 319.5571,
+    "max": 567.4167,
+    "skewness": 1.8495,
+    "log1p_skewness": -0.256
+  },
+  "split_target_summary": {
+    "test": {
+      "rows": 2116,
+      "mean": 92.3114,
+      "std": 85.9592,
+      "median": 67.0,
+      "p95": 259.5598,
+      "max": 498.5833
+    },
+    "train": {
+      "rows": 13956,
+      "mean": 79.4103,
+      "std": 67.4828,
+      "median": 60.5,
+      "p95": 222.6771,
+      "max": 567.4167
+    },
+    "validation": {
+      "rows": 1080,
+      "mean": 57.2157,
+      "std": 33.4226,
+      "median": 54.6667,
+      "p95": 117.7534,
+      "max": 156.1818
+    }
+  },
+  "missingness_highlights": {
+    "total_hourly_missing_cells": 74027,
+    "pm25_hourly_missing": 8739,
+    "pm25_hourly_missing_pct": 2.0769,
+    "all_6_pollutants_simultaneously_missing_hours": 4969,
+    "all_5_numeric_met_simultaneously_missing_hours": 309,
+    "max_consecutive_pm25_missing_hours": {
+      "Aotizhongxin": 343,
+      "Changping": 167,
+      "Dingling": 72,
+      "Dongsi": 58,
+      "Guanyuan": 71,
+      "Gucheng": 54,
+      "Huairou": 208,
+      "Nongzhanguan": 56,
+      "Shunyi": 197,
+      "Tiantan": 24,
+      "Wanliu": 23,
+      "Wanshouxigong": 43
+    }
+  },
+  "window_coverage_audit": {
+    "window_1d": {
+      "complete_window_all_dates": 16962,
+      "complete_window_after_28d_warmup": 16643,
+      "at_least_1_valid_after_28d_warmup": 16643
+    },
+    "window_7d": {
+      "complete_window_all_dates": 15786,
+      "complete_window_after_28d_warmup": 15548,
+      "at_least_1_valid_after_28d_warmup": 16826
+    },
+    "window_14d": {
+      "complete_window_all_dates": 14581,
+      "complete_window_after_28d_warmup": 14428,
+      "at_least_1_valid_after_28d_warmup": 16829
+    },
+    "window_28d": {
+      "complete_window_all_dates": 12504,
+      "complete_window_after_28d_warmup": 12504,
+      "at_least_1_valid_after_28d_warmup": 16831
+    },
+    "unified_common_sample_after_28d_warmup": 16831
+  },
+  "inter_station_pm25_correlation": {
+    "pearson_mean": 0.9509,
+    "pearson_min": 0.8762,
+    "pearson_max": 0.9898,
+    "spearman_mean": 0.9583,
+    "spearman_min": 0.9182,
+    "spearman_max": 0.9903
+  },
+  "physical_and_sensor_anomalies": {
+    "hourly_pm25_gt_pm10_count": 21312,
+    "hourly_pm25_gt_pm10_pct": 5.1752,
+    "hourly_pm25_gt_pm10_by_10ug_count": 14429,
+    "hourly_dewp_gt_temp_count": 0,
+    "hourly_pm25_ge_500": 953,
+    "hourly_pm25_eq_999": 1,
+    "hourly_pm10_eq_999": 3,
+    "hourly_co_eq_10000": 56,
+    "hourly_rain_zero_pct": 96.0702
+  },
+  "auxiliary_pollutants_policy": "PM10, SO2, NO2, CO, and O3 are analyzed in Stage 5 EDA as out-of-pilot-scope auxiliary diagnostics and excluded from pilot model inputs (only PM2.5, meteorology, calendar, and station ID are used in pilot).",
+  "figures": [
+    "reports/stage5/fig1_target_distribution_and_splits.png",
+    "reports/stage5/fig2_missingness_and_window_coverage.png",
+    "reports/stage5/fig3_seasonality_and_station_regimes.png",
+    "reports/stage5/fig4_meteorology_lags_and_auxiliary_pollutants.png",
+    "reports/stage5/fig5_anomalies_and_physical_consistency.png"
+  ],
+  "tables": [
+    "reports/stage5/missingness_summary.csv",
+    "reports/stage5/station_missingness_and_regimes.csv",
+    "reports/stage5/feature_distributions.csv",
+    "reports/stage5/correlations_and_lags.csv",
+    "reports/stage5/monthly_regime_summary.csv",
+    "reports/stage5/anomalies_and_leakage_audit.csv"
+  ],
+  "scope": "Stage 5 EDA and raw data diagnostics only. No model training, hyperparameter tuning, or test evaluation."
+}
