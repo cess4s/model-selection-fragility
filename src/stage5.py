@@ -1,11 +1,8 @@
 """Run Stage 5 raw data diagnostics and exploratory data analysis (EDA)."""
 import argparse
-import hashlib
 import io
 import json
-import urllib.request
 import zipfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 import matplotlib
@@ -14,10 +11,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from rawdata import build_daily_targets, ensure_output_dirs, load_hourly_data
+
 ROOT = Path(__file__).resolve().parents[1]
-URL = 'https://archive.ics.uci.edu/static/public/501/beijing%2Bmulti%2Bsite%2Bair%2Bquality%2Bdata.zip'
-ARCHIVE = ROOT / 'data/raw/beijing.zip'
-MANIFEST = ROOT / 'data/raw/manifest.json'
 DAILY_TARGETS = ROOT / 'data/processed/daily_targets.csv'
 REPORT = ROOT / 'reports/stage5'
 
@@ -27,70 +23,48 @@ MET_NUM_COLS = ['TEMP', 'PRES', 'DEWP', 'RAIN', 'WSPM']
 NUMERIC_COLS = POLLUTANT_COLS + MET_NUM_COLS
 ID_TIME_COLS = ['No', 'year', 'month', 'day', 'hour', 'station']
 
-
-def digest(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+# Ölçüm kolonu -> günlük geçerli saat kolonu eşlemesi.
+HOURS_COLUMNS = {
+    'PM2.5': 'pm25_hours', 'PM10': 'pm10_hours', 'SO2': 'so2_hours', 'NO2': 'no2_hours',
+    'CO': 'co_hours', 'O3': 'o3_hours', 'TEMP': 'temp_hours', 'PRES': 'pres_hours',
+    'DEWP': 'dewp_hours', 'RAIN': 'rain_hours', 'WSPM': 'wspm_hours', 'wd': 'wd_hours',
+}
+# Günlük kapsama: geçerli saat / beklenen 24 saat. 18 saat kuralı yalnız PM2.5
+# hedefine uygulanır; diğer değişkenlerde kapsama yalnız bilgi amaçlı raporlanır.
+COVERAGE_COLUMNS = {
+    'pm25_hours': 'pm25_coverage_24h',
+    'pm10_hours': 'pm10_coverage_24h',
+    'so2_hours': 'so2_coverage_24h',
+    'no2_hours': 'no2_coverage_24h',
+    'co_hours': 'co_coverage_24h',
+    'o3_hours': 'o3_coverage_24h',
+    'temp_hours': 'temp_coverage_24h',
+    'pres_hours': 'pres_coverage_24h',
+    'dewp_hours': 'dewp_coverage_24h',
+    'rain_hours': 'rain_coverage_24h',
+    'wspm_hours': 'wspm_coverage_24h',
+    'wd_hours': 'wd_coverage_24h',
+}
+# Aşama 4/5 hedef karşılaştırmasında kullanılan açık sayısal tolerans.
+TARGET_TOLERANCE = {'rtol': 1e-9, 'atol': 1e-9}
 
 
 def load_raw_data(download: bool = False) -> pd.DataFrame:
-    if not ARCHIVE.exists():
-        if not download:
-            raise FileNotFoundError('Data missing; run src/stage4.py --download or src/stage5.py --download first.')
-        ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(URL, timeout=120) as response:
-            payload = response.read()
-        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-            if archive.testzip() is not None:
-                raise ValueError('Archive CRC check failed')
-        ARCHIVE.write_bytes(payload)
-        if not MANIFEST.exists():
-            MANIFEST.write_text(json.dumps({
-                'url': URL,
-                'downloaded_at_utc': datetime.now(timezone.utc).isoformat(),
-                'sha256': digest(payload),
-                'bytes': len(payload),
-                'citation': 'Chen, S. (2017). Beijing Multi-Site Air Quality. UCI. DOI: 10.24432/C5RK5G.',
-                'license': 'CC BY 4.0',
-            }, indent=2) + '\n', encoding='utf-8')
+    """Ham veriyi ortak modül kurallarıyla okur (Aşama 4 ile birebir aynı).
 
-    payload = ARCHIVE.read_bytes()
-    if MANIFEST.exists():
-        manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
-        if digest(payload) != manifest['sha256']:
-            raise ValueError('Raw archive differs from download manifest')
-
-    with zipfile.ZipFile(io.BytesIO(payload)) as outer:
-        nested = [n for n in outer.namelist() if n.endswith('.zip')]
-        inner_payload = outer.read(nested[0]) if len(nested) == 1 else payload
-
-    frames = []
-    with zipfile.ZipFile(io.BytesIO(inner_payload)) as archive:
-        names = sorted(
-            n for n in archive.namelist()
-            if Path(n).name.startswith('PRSA_Data_') and n.endswith('.csv')
-        )
-        if len(names) != 12:
-            raise ValueError(f'Expected 12 station CSVs, found {len(names)}')
-        for name in names:
-            content = archive.read(name)
-            frame = pd.read_csv(io.BytesIO(content), na_values=['NA'])
-            frames.append(frame)
-
-    data = pd.concat(frames, ignore_index=True)
-    data['timestamp'] = pd.to_datetime(data[['year', 'month', 'day', 'hour']], errors='raise')
-    data = data.sort_values(['station', 'timestamp']).reset_index(drop=True)
-    if data.duplicated(['station', 'timestamp']).any():
-        raise ValueError('Duplicate station-hour keys found')
-    if len(data) != 420768 or data['station'].nunique() != 12:
-        raise ValueError('Unexpected source dimensions')
-    data['date'] = data['timestamp'].dt.normalize()
+    Arşiv SHA-256'sı, 12 istasyon, beklenen satır sayısı, tekrarlı istasyon-saat
+    anahtarı ve eksik zaman damgası kontrolleri src/rawdata.py üzerinden uygulanır;
+    manifest eksikse hash kontrolü sessizce atlanmaz, açık hata verilir.
+    """
+    data, _, _, _ = load_hourly_data(ROOT, download=download)
     return data
 
 
 def build_daily_frame(data: pd.DataFrame) -> pd.DataFrame:
-    daily = data.groupby(['station', 'date'], as_index=False).agg(
-        pm25_raw_mean=('PM2.5', 'mean'),
-        pm25_hours=('PM2.5', 'count'),
+    # PM2.5 günlük ortalaması, 18 saat kuralı, ertesi gün hedef eşleştirmesi ve
+    # split değerleri Aşama 4 ile aynı ortak fonksiyondan gelir (src/rawdata.py).
+    base = build_daily_targets(data)
+    ext = data.groupby(['station', 'date'], as_index=False).agg(
         pm10_mean=('PM10', 'mean'),
         pm10_hours=('PM10', 'count'),
         so2_mean=('SO2', 'mean'),
@@ -102,24 +76,24 @@ def build_daily_frame(data: pd.DataFrame) -> pd.DataFrame:
         o3_mean=('O3', 'mean'),
         o3_hours=('O3', 'count'),
         temp_mean=('TEMP', 'mean'),
+        temp_hours=('TEMP', 'count'),
         pres_mean=('PRES', 'mean'),
+        pres_hours=('PRES', 'count'),
         dewp_mean=('DEWP', 'mean'),
+        dewp_hours=('DEWP', 'count'),
         rain_sum=('RAIN', 'sum'),
         rain_hours=('RAIN', 'count'),
         wspm_mean=('WSPM', 'mean'),
+        wspm_hours=('WSPM', 'count'),
         wd_hours=('wd', 'count'),
-        met_hours=('TEMP', 'count'),
     )
-    daily['pm25_mean'] = daily['pm25_raw_mean'].where(daily['pm25_hours'] >= 18)
-    daily.loc[daily['rain_hours'] == 0, 'rain_sum'] = np.nan
-    daily['target_date'] = daily['date'] + pd.Timedelta(days=1)
-    target = daily[['station', 'date', 'pm25_mean']].rename(
-        columns={'date': 'target_date', 'pm25_mean': 'target_pm25_next_day'}
-    )
-    daily = daily.merge(target, on=['station', 'target_date'], how='left', validate='one_to_one')
-    daily['split'] = 'test'
-    daily.loc[daily['target_date'] < pd.Timestamp('2016-09-01'), 'split'] = 'validation'
-    daily.loc[daily['target_date'] < pd.Timestamp('2016-06-01'), 'split'] = 'train'
+    # Yağışın tamamı eksik günde toplam sıfır sayılmaz; bilinmez (NaN) kalır.
+    # Kısmen gözlenen günlerde toplam yalnız gözlenen saatleri içerir; tam gün
+    # yağışı gibi yorumlanmaması için rain_coverage_24h yanında tutulur.
+    ext.loc[ext['rain_hours'] == 0, 'rain_sum'] = np.nan
+    daily = base.merge(ext, on=['station', 'date'], how='left', validate='one_to_one')
+    for hours_col, coverage_col in COVERAGE_COLUMNS.items():
+        daily[coverage_col] = daily[hours_col] / 24.0
     daily = daily.sort_values(['station', 'date']).reset_index(drop=True)
     return daily
 
@@ -193,10 +167,16 @@ def compute_missingness_table(data: pd.DataFrame, daily: pd.DataFrame) -> pd.Dat
 
         max_station_run = 0
         if h_miss > 0:
+            # Kesinti uzunlukları istasyon sınırında sıfırlanır: koşular istasyon
+            # içinde ayrı ayrı sayılır, iki istasyonun eksik blokları birleştirilmez.
             max_station_run = max(
                 compute_run_stats(g[col].isna())['max_run_hours']
                 for _, g in data.groupby('station', sort=False)
             )
+        if col in HOURS_COLUMNS:
+            mean_daily_coverage = float((daily[HOURS_COLUMNS[col]] / 24.0).mean())
+        else:
+            mean_daily_coverage = 1.0
         rows.append({
             'column': col,
             'dtype': str(data[col].dtype),
@@ -206,6 +186,7 @@ def compute_missingness_table(data: pd.DataFrame, daily: pd.DataFrame) -> pd.Dat
             'daily_missing_or_invalid': d_miss,
             'daily_missing_pct': d_pct,
             'max_consecutive_missing_hours': max_station_run,
+            'mean_daily_coverage_24h': round(mean_daily_coverage, 4),
         })
     return pd.DataFrame(rows)
 
@@ -234,6 +215,13 @@ def compute_station_table(data: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFra
             'target_iqr': round(float(s.quantile(0.75) - s.quantile(0.25)), 3),
             'target_p95': round(float(s.quantile(0.95)), 3),
             'target_max': round(float(s.max()), 3),
+            'pm25_daily_coverage_mean': round(float((g_day['pm25_hours'] / 24.0).mean()), 4),
+            'temp_daily_coverage_mean': round(float((g_day['temp_hours'] / 24.0).mean()), 4),
+            'pres_daily_coverage_mean': round(float((g_day['pres_hours'] / 24.0).mean()), 4),
+            'dewp_daily_coverage_mean': round(float((g_day['dewp_hours'] / 24.0).mean()), 4),
+            'rain_daily_coverage_mean': round(float((g_day['rain_hours'] / 24.0).mean()), 4),
+            'wspm_daily_coverage_mean': round(float((g_day['wspm_hours'] / 24.0).mean()), 4),
+            'wd_daily_coverage_mean': round(float((g_day['wd_hours'] / 24.0).mean()), 4),
         })
     return pd.DataFrame(rows)
 
@@ -1000,20 +988,79 @@ def update_progress_docx(docx_path: Path) -> None:
     docx_path.write_bytes(out_buf.getvalue())
 
 
+def verify_targets_match(stage4_df: pd.DataFrame, daily: pd.DataFrame) -> dict:
+    """Aşama 4 daily_targets.csv ile Aşama 5 günlük tablosunu karşılaştırır.
+
+    Yalnız satır sayısına bakılmaz; anahtar kümeleri (station, date, target_date),
+    hedef değerleri, gün ortalamaları, geçerli saat sayıları ve split değerleri
+    açık bir toleransla (TARGET_TOLERANCE) kontrol edilir. Uyuşmazlık hata sayılır.
+    """
+    valid_daily = daily[daily['target_pm25_next_day'].notna()].copy()
+    result = {
+        'stage4_rows': int(len(stage4_df)),
+        'stage5_valid_rows': int(len(valid_daily)),
+        'tolerance': TARGET_TOLERANCE,
+    }
+    if len(stage4_df) != len(valid_daily):
+        raise ValueError(
+            f'Aşama 4 ({len(stage4_df)}) ile Aşama 5 ({len(valid_daily)}) geçerli hedef '
+            'satır sayıları uyuşmuyor; hedef kurallarını inceleyin.'
+        )
+    if stage4_df.duplicated(['station', 'date']).any() or stage4_df.duplicated(['station', 'target_date']).any():
+        raise ValueError('Aşama 4 CSV dosyasında tekrarlı (station, date/target_date) anahtarı var')
+    keys4 = set(zip(stage4_df['station'], stage4_df['date'], stage4_df['target_date']))
+    keys5 = set(zip(valid_daily['station'], valid_daily['date'], valid_daily['target_date']))
+    result['key_sets_equal'] = keys4 == keys5
+    if keys4 != keys5:
+        raise ValueError(
+            f'Anahtar kümeleri uyuşmuyor; yalnız Aşama 4: {sorted(keys4 - keys5)[:5]}, '
+            f'yalnız Aşama 5: {sorted(keys5 - keys4)[:5]}'
+        )
+    merged = stage4_df.merge(
+        valid_daily[['station', 'date', 'pm25_mean', 'pm25_hours', 'target_date',
+                     'target_pm25_next_day', 'split']],
+        on=['station', 'date'], how='left', validate='one_to_one', suffixes=('_s4', '_s5'),
+    )
+    for col in ('target_date', 'split'):
+        diff = int((merged[f'{col}_s4'] != merged[f'{col}_s5']).sum())
+        result[f'{col}_equal'] = diff == 0
+        if diff:
+            raise ValueError(f'{col} uyuşmazlığı: {diff} satır')
+    for col in ('pm25_mean', 'target_pm25_next_day'):
+        a = merged[f'{col}_s4'].to_numpy(dtype=float)
+        b = merged[f'{col}_s5'].to_numpy(dtype=float)
+        # pm25_mean, <18 saatlik günlerde iki aşamada da NaN'dir; NaN == NaN kabul edilir.
+        max_diff = float(np.nanmax(np.abs(a - b)))
+        close = bool(np.isclose(
+            a, b, rtol=TARGET_TOLERANCE['rtol'], atol=TARGET_TOLERANCE['atol'], equal_nan=True
+        ).all())
+        result[f'{col}_equal'] = close
+        result[f'{col}_max_abs_diff'] = max_diff
+        if not close:
+            raise ValueError(f'{col} sayısal uyuşmazlık: maks |fark| = {max_diff}')
+    result['pm25_hours_equal'] = bool((merged['pm25_hours_s4'] == merged['pm25_hours_s5']).all())
+    if not result['pm25_hours_equal']:
+        raise ValueError('pm25_hours uyuşmazlığı')
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--download', action='store_true')
     args = parser.parse_args()
 
-    REPORT.mkdir(parents=True, exist_ok=True)
-    data = load_raw_data(download=args.download)
+    ensure_output_dirs(ROOT)
+    data, _, _, checks = load_hourly_data(ROOT, download=args.download)
     daily = build_daily_frame(data)
 
-    if DAILY_TARGETS.exists():
-        stage4_targets = pd.read_csv(DAILY_TARGETS, parse_dates=['date', 'target_date'])
-        valid_daily = daily[daily['target_pm25_next_day'].notna()]
-        if len(stage4_targets) != len(valid_daily):
-            raise ValueError('Mismatch between stage4 daily_targets.csv and stage5 target count')
+    if not DAILY_TARGETS.exists():
+        raise FileNotFoundError(
+            'data/processed/daily_targets.csv bulunamadı; önce repo kökünde '
+            "'python src/stage4.py --download' çalıştırın (Aşama 5, hedef doğrulamasını "
+            'bu dosya üzerinden yapar).'
+        )
+    stage4_targets = pd.read_csv(DAILY_TARGETS, parse_dates=['date', 'target_date'])
+    verification = verify_targets_match(stage4_targets, daily)
 
     missing_df = compute_missingness_table(data, daily)
     station_df = compute_station_table(data, daily)
@@ -1048,6 +1095,14 @@ def main() -> None:
         'station_days_total': int(len(daily)),
         'days_below_18_hours': int((daily['pm25_hours'] < 18).sum()),
         'usable_next_day_targets': int(len(valid_targets)),
+        'data_checks': {
+            'archive_sha256_verified': checks['archive_sha256_verified'],
+            'station_csv_count': checks['station_csv_count'],
+            'expected_rows': checks['expected_rows'],
+            'duplicate_station_hours': checks['duplicate_station_hours'],
+            'missing_timestamps_total': int(sum(checks['missing_timestamps'].values())),
+        },
+        'target_verification': verification,
         'target_distribution': {
             'mean': round(float(valid_targets.mean()), 4),
             'std': round(float(valid_targets.std()), 4),

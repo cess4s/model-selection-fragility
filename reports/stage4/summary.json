@@ -103,5 +103,12 @@
       "sha256": "ab1d6a356d6997a45f6d657ad47de1e05a4a08d4a7015b38a329a90665ab74d0"
     }
   ],
+  "checks": {
+    "archive_sha256_verified": true,
+    "station_csv_count": 12,
+    "expected_rows": 420768,
+    "duplicate_station_hours": 0,
+    "missing_timestamps_total": 0
+  },
   "scope": "Read/aggregation/split proof only. No imputation, feature engineering, model fit or test scoring."
 }

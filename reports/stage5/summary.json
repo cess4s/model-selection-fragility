@@ -7,6 +7,29 @@
   "station_days_total": 17532,
   "days_below_18_hours": 368,
   "usable_next_day_targets": 17152,
+  "data_checks": {
+    "archive_sha256_verified": true,
+    "station_csv_count": 12,
+    "expected_rows": 420768,
+    "duplicate_station_hours": 0,
+    "missing_timestamps_total": 0
+  },
+  "target_verification": {
+    "stage4_rows": 17152,
+    "stage5_valid_rows": 17152,
+    "tolerance": {
+      "rtol": 1e-09,
+      "atol": 1e-09
+    },
+    "key_sets_equal": true,
+    "target_date_equal": true,
+    "split_equal": true,
+    "pm25_mean_equal": true,
+    "pm25_mean_max_abs_diff": 0.0,
+    "target_pm25_next_day_equal": true,
+    "target_pm25_next_day_max_abs_diff": 0.0,
+    "pm25_hours_equal": true
+  },
   "target_distribution": {
     "mean": 79.6044,
     "std": 68.8353,
