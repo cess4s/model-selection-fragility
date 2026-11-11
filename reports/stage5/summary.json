@@ -42,6 +42,20 @@
     "skewness": 1.8495,
     "log1p_skewness": -0.256
   },
+  "development_period_target_distribution": {
+    "period_scope": "development_only_train_plus_validation_target_date_le_2016_08_31",
+    "rows": 15036,
+    "mean": 77.8161,
+    "std": 65.8773,
+    "median": 60.0,
+    "iqr": 74.9688,
+    "p05": 11.0455,
+    "p95": 217.5833,
+    "p99": 306.0167,
+    "max": 567.4167,
+    "skewness": 1.8229,
+    "log1p_skewness": -0.2802
+  },
   "split_target_summary": {
     "test": {
       "rows": 2116,
@@ -68,6 +82,19 @@
       "max": 156.1818
     }
   },
+  "eda_period_and_test_audit_policy": {
+    "test_target_distribution_previously_inspected": true,
+    "test_model_performance_evaluated": false,
+    "terminology_note": "Test donemi (2016-09..2017-02) hedef dagilimi Asama 4 ve Asama 5 betimsel EDA tablolarinda incelenmistir; bu nedenle \"hic gorulmemis test\" ifadesi kullanilmaz, \"model secimi ve hiperparametre kararlarinda kullanilmayan, model performansi henuz olculmemis nihai test donemi\" ifadesi kullanilir.",
+    "outputs_period_scope": {
+      "missingness_summary.csv": "full_period_2013_03_to_2017_02",
+      "station_missingness_and_regimes.csv": "full_period_2013_03_to_2017_02",
+      "feature_distributions.csv": "full_period_and_split_subsets_including_development_and_test",
+      "correlations_and_lags.csv": "both_full_period_and_development_period_reported_separately",
+      "monthly_regime_summary.csv": "all_48_months_labeled_by_development_vs_test_period_scope",
+      "anomalies_and_leakage_audit.csv": "full_period_and_development_period_explicitly_labeled"
+    }
+  },
   "missingness_highlights": {
     "total_hourly_missing_cells": 74027,
     "pm25_hourly_missing": 8739,
@@ -90,35 +117,79 @@
     }
   },
   "window_coverage_audit": {
+    "warmup_policy": {
+      "adopted_interpretation": "inclusive_day_d_28d_window: gun d dahil 28 gunluk pencere; ilk 27 ozellik gunu (2013-03-01..2013-03-27) isinma olarak dislanir, ilk degerlendirilen ozellik gunu d=2013-03-28 (pencere 2013-03-01..2013-03-28) ve ilk hedef gunu d+1=2013-03-29 olur.",
+      "warmup_days": 28,
+      "excluded_initial_feature_dates": "2013-03-01..2013-03-27 (27 ozellik gunu)",
+      "first_evaluated_feature_date": "2013-03-28",
+      "first_evaluated_target_date": "2013-03-29",
+      "alternative_strict_28_feature_days_excluded_first_feature_date": "2013-03-29",
+      "alternative_strict_28_feature_days_excluded_first_target_date": "2013-03-30"
+    },
+    "calendar_continuity_verified": true,
     "window_1d": {
+      "complete_observed_pm25_window_all_dates": 16962,
+      "complete_observed_pm25_window_after_warmup": 16643,
+      "at_least_1_observed_pm25_in_window_after_warmup": 16643,
+      "dev_complete_observed_pm25_window_after_warmup": 14566,
+      "dev_at_least_1_observed_pm25_in_window_after_warmup": 14566,
       "complete_window_all_dates": 16962,
       "complete_window_after_28d_warmup": 16643,
       "at_least_1_valid_after_28d_warmup": 16643
     },
     "window_7d": {
+      "complete_observed_pm25_window_all_dates": 15786,
+      "complete_observed_pm25_window_after_warmup": 15548,
+      "at_least_1_observed_pm25_in_window_after_warmup": 16826,
+      "dev_complete_observed_pm25_window_after_warmup": 13693,
+      "dev_at_least_1_observed_pm25_in_window_after_warmup": 14710,
       "complete_window_all_dates": 15786,
       "complete_window_after_28d_warmup": 15548,
       "at_least_1_valid_after_28d_warmup": 16826
     },
     "window_14d": {
+      "complete_observed_pm25_window_all_dates": 14581,
+      "complete_observed_pm25_window_after_warmup": 14428,
+      "at_least_1_observed_pm25_in_window_after_warmup": 16829,
+      "dev_complete_observed_pm25_window_after_warmup": 12735,
+      "dev_at_least_1_observed_pm25_in_window_after_warmup": 14713,
       "complete_window_all_dates": 14581,
       "complete_window_after_28d_warmup": 14428,
       "at_least_1_valid_after_28d_warmup": 16829
     },
     "window_28d": {
+      "complete_observed_pm25_window_all_dates": 12504,
+      "complete_observed_pm25_window_after_warmup": 12504,
+      "at_least_1_observed_pm25_in_window_after_warmup": 16831,
+      "dev_complete_observed_pm25_window_after_warmup": 11038,
+      "dev_at_least_1_observed_pm25_in_window_after_warmup": 14715,
       "complete_window_all_dates": 12504,
       "complete_window_after_28d_warmup": 12504,
       "at_least_1_valid_after_28d_warmup": 16831
     },
-    "unified_common_sample_after_28d_warmup": 16831
+    "pm25_ffill_available_after_warmup": 16831,
+    "dev_pm25_ffill_available_after_warmup": 14715,
+    "pm25_ffill_available_if_first_28_feature_days_excluded_from_2013_03_29": 16819,
+    "unified_common_sample_after_28d_warmup": 16831,
+    "sample_boundary_note": "16831 sayisi yalniz hedefi gecerli (target_pm25_next_day notna), d >= 2013-03-28 ve gecmisten ileri tasinmis (ffill) PM2.5 degeri mevcut olan istasyon-gun sayisidir. Butun gecmis pencere gunlerinin veya tum meteoroloji girdilerinin eksiksiz oldugunu kanitlamaz; tam ozellik matrisi (X/y) bu asamada kurulmamistir ve kesin modelleme orneklemi dogrulamasi Asama 6 acik isidir."
   },
   "inter_station_pm25_correlation": {
+    "period_scope": "full_period_2013_03_to_2017_02",
     "pearson_mean": 0.9509,
     "pearson_min": 0.8762,
     "pearson_max": 0.9898,
     "spearman_mean": 0.9583,
     "spearman_min": 0.9182,
-    "spearman_max": 0.9903
+    "spearman_max": 0.9903,
+    "development_period": {
+      "period_scope": "development_2013_03_to_2016_08",
+      "pearson_mean": 0.9511,
+      "pearson_min": 0.8839,
+      "pearson_max": 0.9893,
+      "spearman_mean": 0.9562,
+      "spearman_min": 0.9156,
+      "spearman_max": 0.9896
+    }
   },
   "physical_and_sensor_anomalies": {
     "hourly_pm25_gt_pm10_count": 21312,
@@ -147,5 +218,5 @@
     "reports/stage5/monthly_regime_summary.csv",
     "reports/stage5/anomalies_and_leakage_audit.csv"
   ],
-  "scope": "Stage 5 EDA and raw data diagnostics only. No model training, hyperparameter tuning, or test evaluation."
+  "scope": "Stage 5 EDA and raw data diagnostics only. No causal feature imputation applied yet, no full modeling feature matrix (X/y) built, no model training, hyperparameter tuning, or test performance evaluation executed. Test target distributions were descriptively inspected in Stage 4-5 EDA; modeling decisions are justified using development-period summaries."
 }

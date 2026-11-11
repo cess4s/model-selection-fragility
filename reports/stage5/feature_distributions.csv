@@ -22,6 +22,7 @@ so2_mean,station_day,yardimci_kirletici_kapsam_disi,ug/m3,17447,85,0.485,15.85,1
 no2_mean,station_day,yardimci_kirletici_kapsam_disi,ug/m3,17394,138,0.787,50.573,28.189,1.023,2.0,6.066,13.353,30.458,45.625,65.0,34.542,106.112,135.836,201.286
 co_mean,station_day,yardimci_kirletici_kapsam_disi,ug/m3,17159,373,2.128,1233.941,989.194,2.521,100.0,210.305,320.833,612.5,950.0,1491.667,879.167,3179.583,5067.75,9109.091
 o3_mean,station_day,yardimci_kirletici_kapsam_disi,ug/m3,17411,121,0.69,57.205,38.977,0.784,0.214,2.125,5.276,25.917,51.625,81.787,55.87,130.724,157.803,524.87
+target_pm25_next_day [development: train+validation],split_subset,hedef_bolme_dagilimi_gelistirme,ug/m3,15036,0,0.0,77.816,65.877,1.823,3.0,6.667,11.045,30.333,60.0,105.302,74.969,217.583,306.017,567.417
 target_pm25_next_day [train],split_subset,hedef_bolme_dagilimi,ug/m3,13956,0,0.0,79.41,67.483,1.771,3.0,6.523,10.915,30.542,60.5,108.253,77.711,222.677,310.885,567.417
 target_pm25_next_day [validation],split_subset,hedef_bolme_dagilimi,ug/m3,1080,0,0.0,57.216,33.423,0.484,5.667,7.991,12.694,27.854,54.667,81.781,53.927,117.753,140.142,156.182
-target_pm25_next_day [test],split_subset,hedef_bolme_dagilimi,ug/m3,2116,0,0.0,92.311,85.959,1.684,4.458,6.525,10.899,28.927,67.0,127.521,98.594,259.56,405.827,498.583
+target_pm25_next_day [test],split_subset,hedef_bolme_dagilimi_test_betimsel_performans_olculmedi,ug/m3,2116,0,0.0,92.311,85.959,1.684,4.458,6.525,10.899,28.927,67.0,127.521,98.594,259.56,405.827,498.583

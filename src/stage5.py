@@ -48,6 +48,27 @@ COVERAGE_COLUMNS = {
 # Aşama 4/5 hedef karşılaştırmasında kullanılan açık sayısal tolerans.
 TARGET_TOLERANCE = {'rtol': 1e-9, 'atol': 1e-9}
 
+# Isınma (warmup) dönemi sınırı sabiti ve tanımı:
+# "Gün d dahil 28 günlük pencere" yorumu benimsenmiştir: ilk 27 özellik günü
+# (01–27.03.2013) geçmiş penceresi 28 günden kısa olduğu için ısınma olarak
+# dışlanır; d = 2013-03-28 günü [01..28 Mart] arasındaki tam 28 günlük
+# pencereyi tamamlayan ilk geçerli özellik günüdür ve ilk değerlendirilen hedef
+# günü target_date = 2013-03-29 olur. (Alternatif "ilk 28 özellik günü [01–28 Mart]
+# dışlanır, başlangıç d >= 2013-03-29, hedef >= 2013-03-30" yorumunda aday satır
+# sayısı 16.819 olur.)
+WARMUP_DAYS = 28
+WARMUP_EXCLUDED_FEATURE_START = '2013-03-01'
+WARMUP_EXCLUDED_FEATURE_END = '2013-03-27'
+FIRST_EVAL_FEATURE_DATE = '2013-03-28'
+FIRST_EVAL_TARGET_DATE = '2013-03-29'
+ALT_STRICT_28_EXCLUDED_FIRST_FEATURE_DATE = '2013-03-29'
+ALT_STRICT_28_EXCLUDED_FIRST_TARGET_DATE = '2013-03-30'
+WARMUP_INTERPRETATION = (
+    'inclusive_day_d_28d_window: gun d dahil 28 gunluk pencere; ilk 27 ozellik gunu '
+    '(2013-03-01..2013-03-27) isinma olarak dislanir, ilk degerlendirilen ozellik gunu '
+    'd=2013-03-28 (pencere 2013-03-01..2013-03-28) ve ilk hedef gunu d+1=2013-03-29 olur.'
+)
+
 
 def load_raw_data(download: bool = False) -> pd.DataFrame:
     """Ham veriyi ortak modül kurallarıyla okur (Aşama 4 ile birebir aynı).
@@ -286,13 +307,29 @@ def compute_distributions_table(data: pd.DataFrame, daily: pd.DataFrame) -> pd.D
     for col, role, unit in daily_specs:
         rows.append(summarize_series(col, 'station_day', role, unit, daily[col], len(daily)))
 
+    dev_sub = daily[daily['target_pm25_next_day'].notna() & (daily['split'] != 'test')]
+    rows.append(
+        summarize_series(
+            'target_pm25_next_day [development: train+validation]',
+            'split_subset',
+            'hedef_bolme_dagilimi_gelistirme',
+            'ug/m3',
+            dev_sub['target_pm25_next_day'],
+            len(dev_sub),
+        )
+    )
     for split_name in ['train', 'validation', 'test']:
         sub = daily[daily['target_pm25_next_day'].notna() & (daily['split'] == split_name)]
+        role_lbl = (
+            'hedef_bolme_dagilimi_test_betimsel_performans_olculmedi'
+            if split_name == 'test'
+            else 'hedef_bolme_dagilimi'
+        )
         rows.append(
             summarize_series(
                 f'target_pm25_next_day [{split_name}]',
                 'split_subset',
-                'hedef_bolme_dagilimi',
+                role_lbl,
                 'ug/m3',
                 sub['target_pm25_next_day'],
                 len(sub),
@@ -302,6 +339,18 @@ def compute_distributions_table(data: pd.DataFrame, daily: pd.DataFrame) -> pd.D
 
 
 def compute_correlations_table(daily: pd.DataFrame) -> pd.DataFrame:
+    """Korelasyon tablosunu dönem kapsamı ve geçerli çift sayılarıyla üretir.
+
+    Not: Buradaki korelasyonlar 12 istasyonun birleştirilmiş (pooled) günlük
+    serileri üzerinden hesaplanan betimsel ilişkilerdir; nedensellik veya saf
+    istasyon içi ilişkinin kesin kanıtı olarak yorumlanmamalıdır. Modelleme
+    kararlarını gerekçelendiren geliştirme dönemi (split != 'test', hedef tarihi
+    <= 2016-08-31) korelasyonları ve geçerli çift sayıları ayrı kolonlarda
+    raporlanır; tüm dönem (full_period_2013_03_to_2017_02) teşhisleri açık
+    etiketle korunur.
+    """
+    daily = daily.sort_values(['station', 'date']).reset_index(drop=True)
+    dev_mask = daily['split'] != 'test'
     rows = []
     feature_specs = [
         ('pm25_mean (lag 0, gun d)', daily['pm25_mean'], 'pilot_ana_girdi'),
@@ -329,14 +378,25 @@ def compute_correlations_table(daily: pd.DataFrame) -> pd.DataFrame:
     for label, series, role in feature_specs:
         pair_same = pd.DataFrame({'x': series, 'y': daily['pm25_mean']}).dropna()
         pair_next = pd.DataFrame({'x': series, 'y': daily['target_pm25_next_day']}).dropna()
+        pair_same_dev = pd.DataFrame({'x': series[dev_mask], 'y': daily.loc[dev_mask, 'pm25_mean']}).dropna()
+        pair_next_dev = pd.DataFrame({'x': series[dev_mask], 'y': daily.loc[dev_mask, 'target_pm25_next_day']}).dropna()
         rows.append({
             'feature': label,
             'pilot_role': role,
+            'period_scope': 'full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08',
+            'aggregation_scope': 'pooled_across_12_stations_descriptive_not_causal',
+            'n_pairs_same_day_d': int(len(pair_same)),
             'n_pairs_next_day': int(len(pair_next)),
             'pearson_same_day_d': round(float(pair_same['x'].corr(pair_same['y'], method='pearson')), 4),
             'spearman_same_day_d': round(float(pair_same['x'].corr(pair_same['y'], method='spearman')), 4),
             'pearson_target_d_plus_1': round(float(pair_next['x'].corr(pair_next['y'], method='pearson')), 4),
             'spearman_target_d_plus_1': round(float(pair_next['x'].corr(pair_next['y'], method='spearman')), 4),
+            'dev_n_pairs_same_day_d': int(len(pair_same_dev)),
+            'dev_n_pairs_next_day': int(len(pair_next_dev)),
+            'dev_pearson_same_day_d': round(float(pair_same_dev['x'].corr(pair_same_dev['y'], method='pearson')), 4),
+            'dev_spearman_same_day_d': round(float(pair_same_dev['x'].corr(pair_same_dev['y'], method='spearman')), 4),
+            'dev_pearson_target_d_plus_1': round(float(pair_next_dev['x'].corr(pair_next_dev['y'], method='pearson')), 4),
+            'dev_spearman_target_d_plus_1': round(float(pair_next_dev['x'].corr(pair_next_dev['y'], method='spearman')), 4),
         })
     return pd.DataFrame(rows)
 
@@ -351,13 +411,17 @@ def compute_monthly_regime_table(daily: pd.DataFrame) -> pd.DataFrame:
     for ym, g in valid.groupby('year_month'):
         s = g['target_pm25_next_day']
         if ym >= '2016-09':
-            phase = 'locked_test_6m'
+            phase = 'test_6m_target_inspected_no_model_eval'
+            period_scope = 'test_period'
         elif ym >= '2015-06':
             phase = 'pilot_eval_15m'
+            period_scope = 'development_period'
         else:
             phase = 'initial_history'
+            period_scope = 'development_period'
         rows.append({
             'target_year_month': ym,
+            'period_scope': period_scope,
             'protocol_phase': phase,
             'usable_targets': int(len(s)),
             'days_below_18h_in_month': int(below18_by_ym.get(ym, 0)),
@@ -371,21 +435,100 @@ def compute_monthly_regime_table(daily: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def validate_daily_calendar_for_windows(daily: pd.DataFrame) -> pd.DataFrame:
+    """Pencere hesabı öncesi istasyon sırasını ve kesintisiz günlük takvimi doğrular.
+
+    rolling(w) işleminin gerçekten ardışık w takvim gününü temsil etmesi için
+    tablo (station, date) sırasına sokulur; tekrarlı (station, date) veya eksik
+    takvim günü (tarih ızgarası deliği) varsa açık ValueError yükseltilir.
+    """
+    sorted_daily = daily.sort_values(['station', 'date']).reset_index(drop=True)
+    if sorted_daily.duplicated(['station', 'date']).any():
+        raise ValueError('Günlük tabloda tekrarlı (station, date) anahtarı var; pencere hesabı yapılamaz.')
+    for station, g in sorted_daily.groupby('station', sort=False):
+        dates = pd.to_datetime(g['date'])
+        expected = pd.date_range(dates.min(), dates.max(), freq='D')
+        missing_dates = expected.difference(dates)
+        if len(missing_dates) > 0:
+            raise ValueError(
+                f'İstasyon {station} için günlük takvim kesintisiz değil; '
+                f'{len(missing_dates)} eksik gün tespit edildi (ilk eksik: {missing_dates[0].date()}).'
+            )
+        if not dates.is_monotonic_increasing:
+            raise ValueError(f'İstasyon {station} için günlük tarihler artan sırada değil.')
+    return sorted_daily
+
+
 def compute_window_coverage(daily: pd.DataFrame) -> dict:
+    """7/14/28 günlük PM2.5 pencere kapsama sayılarını ve ısınma sınırlarını hesaplar.
+
+    Önemli sınırlar:
+      - Önce kesintisiz günlük takvim ve istasyon sırası doğrulanır.
+      - Tam gözlenen pencere (complete_observed_pm25_window_*), en az bir gözlem
+        içeren pencere (at_least_1_observed_pm25_in_window_*) ve geçmişten PM2.5
+        değeri ileri taşınabilen gün sayısı (pm25_ffill_available_after_warmup)
+        ayrı ve açık adlarla raporlanır.
+      - 16.831 sayısı yalnız hedefi geçerli (target_pm25_next_day notna),
+        d >= FIRST_EVAL_FEATURE_DATE (2013-03-28) ve istasyon içinde geçmişten
+        en az bir geçerli PM2.5 değeri ileri taşınabilen (ffill) gün sayısıdır;
+        tüm geçmiş günlerin veya tüm meteoroloji girdilerinin eksiksiz olduğunu
+        kanıtlamaz ve tam özellik matrisiyle doğrulanmış modelleme örneklemi
+        olarak adlandırılmaz. Tam X/y özellik matrisinin kurulması ve kesin
+        modelleme örneklemi doğrulaması Aşama 6'ya açık iş olarak bırakılmıştır.
+    """
+    daily = validate_daily_calendar_for_windows(daily)
     has_target = daily['target_pm25_next_day'].notna()
-    after_warmup = daily['date'] >= pd.Timestamp('2013-03-28')
-    coverage = {}
+    after_warmup = daily['date'] >= pd.Timestamp(FIRST_EVAL_FEATURE_DATE)
+    after_strict_28_excluded = daily['date'] >= pd.Timestamp(ALT_STRICT_28_EXCLUDED_FIRST_FEATURE_DATE)
+    dev_mask = daily['split'] != 'test'
+
+    coverage = {
+        'warmup_policy': {
+            'adopted_interpretation': WARMUP_INTERPRETATION,
+            'warmup_days': WARMUP_DAYS,
+            'excluded_initial_feature_dates': f'{WARMUP_EXCLUDED_FEATURE_START}..{WARMUP_EXCLUDED_FEATURE_END} (27 ozellik gunu)',
+            'first_evaluated_feature_date': FIRST_EVAL_FEATURE_DATE,
+            'first_evaluated_target_date': FIRST_EVAL_TARGET_DATE,
+            'alternative_strict_28_feature_days_excluded_first_feature_date': ALT_STRICT_28_EXCLUDED_FIRST_FEATURE_DATE,
+            'alternative_strict_28_feature_days_excluded_first_target_date': ALT_STRICT_28_EXCLUDED_FIRST_TARGET_DATE,
+        },
+        'calendar_continuity_verified': True,
+    }
     for w in [1, 7, 14, 28]:
         cnt_all = daily.groupby('station')['pm25_mean'].transform(lambda s: s.rolling(w, min_periods=w).count())
         cnt_any = daily.groupby('station')['pm25_mean'].transform(lambda s: s.rolling(w, min_periods=1).count())
+        complete_all = int((has_target & (cnt_all == w)).sum())
+        complete_warm = int((has_target & after_warmup & (cnt_all == w)).sum())
+        at_least_1_warm = int((has_target & after_warmup & (cnt_any >= 1)).sum())
+        complete_dev = int((has_target & after_warmup & dev_mask & (cnt_all == w)).sum())
+        at_least_1_dev = int((has_target & after_warmup & dev_mask & (cnt_any >= 1)).sum())
         coverage[f'window_{w}d'] = {
-            'complete_window_all_dates': int((has_target & (cnt_all == w)).sum()),
-            'complete_window_after_28d_warmup': int((has_target & after_warmup & (cnt_all == w)).sum()),
-            'at_least_1_valid_after_28d_warmup': int((has_target & after_warmup & (cnt_any >= 1)).sum()),
+            'complete_observed_pm25_window_all_dates': complete_all,
+            'complete_observed_pm25_window_after_warmup': complete_warm,
+            'at_least_1_observed_pm25_in_window_after_warmup': at_least_1_warm,
+            'dev_complete_observed_pm25_window_after_warmup': complete_dev,
+            'dev_at_least_1_observed_pm25_in_window_after_warmup': at_least_1_dev,
+            # Geriye dönük anahtar uyumluluğu:
+            'complete_window_all_dates': complete_all,
+            'complete_window_after_28d_warmup': complete_warm,
+            'at_least_1_valid_after_28d_warmup': at_least_1_warm,
         }
     ffill_pm25 = daily.groupby('station')['pm25_mean'].ffill()
-    coverage['unified_common_sample_after_28d_warmup'] = int(
-        (has_target & after_warmup & ffill_pm25.notna()).sum()
+    pm25_ffill_warm = int((has_target & after_warmup & ffill_pm25.notna()).sum())
+    pm25_ffill_dev = int((has_target & after_warmup & dev_mask & ffill_pm25.notna()).sum())
+    pm25_ffill_strict29 = int((has_target & after_strict_28_excluded & ffill_pm25.notna()).sum())
+
+    coverage['pm25_ffill_available_after_warmup'] = pm25_ffill_warm
+    coverage['dev_pm25_ffill_available_after_warmup'] = pm25_ffill_dev
+    coverage['pm25_ffill_available_if_first_28_feature_days_excluded_from_2013_03_29'] = pm25_ffill_strict29
+    # Geriye dönük anahtar uyumluluğu (eski rapor referansları için korunur, anlamı aşağıda sınırlandırılmıştır):
+    coverage['unified_common_sample_after_28d_warmup'] = pm25_ffill_warm
+    coverage['sample_boundary_note'] = (
+        '16831 sayisi yalniz hedefi gecerli (target_pm25_next_day notna), d >= 2013-03-28 ve '
+        'gecmisten ileri tasinmis (ffill) PM2.5 degeri mevcut olan istasyon-gun sayisidir. '
+        'Butun gecmis pencere gunlerinin veya tum meteoroloji girdilerinin eksiksiz oldugunu '
+        'kanitlamaz; tam ozellik matrisi (X/y) bu asamada kurulmamistir ve kesin modelleme '
+        'orneklemi dogrulamasi Asama 6 acik isidir.'
     )
     return coverage
 
@@ -403,95 +546,115 @@ def compute_anomalies_and_leakage_table(
     rain_zero = int((data['RAIN'] == 0).sum())
     rain_valid = int(data['RAIN'].notna().sum())
 
+    dev_daily = daily[daily['split'] != 'test']
+    dev_valid = dev_daily[dev_daily['target_pm25_next_day'].notna()]['target_pm25_next_day']
+
     rows = [
         {
             'diagnostic_id': 'D1_TARGET_RIGHT_SKEW_AND_EXTREMES',
             'category': 'Dagilim ve Aykiri Deger',
+            'period_scope': 'full_period_and_dev_period (modelleme karari gelistirme donemi n=15.036 uzerinden)',
             'scope': 'PM2.5 (saatlik ve gunluk hedef)',
             'observed_evidence': (
-                f"Saatlik PM2.5 carpiklik={data['PM2.5'].skew():.2f}, p95=242, p99=370, maks=999 ug/m3 (>=500: {int((data['PM2.5'] >= 500).sum())} saat, ==999: {int((data['PM2.5'] == 999).sum())} saat). "
-                f"Gunluk hedef (n=17.152) ortalama=79.60, medyan=60.44, std=68.84, carpiklik=1.85, p95=224.04, maks=567.42 ug/m3."
+                f"[Bulgu] Saatlik PM2.5 carpiklik={data['PM2.5'].skew():.2f}, p95=242, p99=370, maks=999 ug/m3 (>=500: {int((data['PM2.5'] >= 500).sum())} saat, ==999: {int((data['PM2.5'] == 999).sum())} saat). "
+                f"Gelistirme donemi gunluk hedefi (n={len(dev_valid)}) ortalama={dev_valid.mean():.2f}, medyan={dev_valid.median():.2f}, std={dev_valid.std():.2f}, carpiklik={dev_valid.skew():.2f}, p95={dev_valid.quantile(0.95):.2f}, maks={dev_valid.max():.2f} ug/m3 "
+                f"(Tum donem n=17.152: ortalama=79.60, medyan=60.44, std=68.84, p95=224.04). "
+                "[Sinir] Yuksek kirlilik degerlerinin tamaminin gercek atmosferik olay oldugu yalniz EDA'dan kesinlesmez (999 ug/m3 gibi sensor tavani ve PM2.5 > PM10 olcum gurultusu mevcuttur)."
             ),
             'modeling_impact_and_decision': (
-                'Kisin gercek agir sis/kirlilik ataklari oldugu icin hedef degerler kirpilmayacak (winsorize edilmeyecek). '
-                'Ana metrik aykiri degerlere daha dayanikli olan MAE, yardimci metrik kuyruk hatalarini izleyen RMSE olarak korunacak.'
+                '[Yorum ve Planlanan Tasarim] Agir kis kirlilik ataklari ile olasi sensor tavanlarini keyfi esikle ayirmamak icin hedef degerler kirpilmayacak (winsorize edilmeyecek). '
+                'Ana metrik uc degerlere daha dayanikli olan MAE, yardimci metrik kuyruk hatalarini izleyen RMSE olarak planlanmistir.'
             ),
         },
         {
             'diagnostic_id': 'D2_STRUCTURAL_MISSINGNESS_AND_GAPS',
             'category': 'Eksik Veri Yapisi',
+            'period_scope': 'full_period_and_dev_period',
             'scope': '12 istasyon, saatlik ve gunluk seriler',
             'observed_evidence': (
-                f"Saatlik PM2.5 eksigi 8.739 (%2.08); 6 kirleticinin tamami ayni anda {all_poll_na} saatte eksik; 5 sayisal meteoroloji kolonu ayni anda {all_met_na} saatte eksik. "
+                f"[Bulgu] Saatlik PM2.5 eksigi 8.739 (%2.08); 6 kirleticinin tamami ayni anda {all_poll_na} saatte eksik; 5 sayisal meteoroloji kolonu ayni anda {all_met_na} saatte eksik. "
                 f"En uzun kesintisiz PM2.5 kopuklugu Aotizhongxin'de 343 saat (~14.3 gun), Huairou'da 208 saat, Shunyi'de 197 saat. "
-                f"<18 gecerli saat nedeniyle 368 istasyon-gunu (%2.10) elendi."
+                f"<18 gecerli saat nedeniyle 368 istasyon-gunu (%2.10) elendi. "
+                "[Sinir] Bloklu eksiklik deseni tek basina eksiklik mekanizmasini (MCAR/MAR/MNAR) istatistiksel olarak kesin kanitlamaz; ancak bagimsiz tekil saat kaybi varsayimiyla uyumsuz uzun kesintiler gostermektedir."
             ),
             'modeling_impact_and_decision': (
-                'Eksikler tamamen rastgele (MCAR) degil, bloklu sensor kesintileridir. '
-                'Hedef (<18 saat) asla doldurulmayacak; girdi tarafinda yalniz gecmisten ileriye (nedensel) doldurma, pencere ici gecerli gun sayisi/orani ve eksiklik bayragi kullanilacak.'
+                "[Yorum ve Planlanan Tasarim] Hedef (<18 saat) asla doldurulmaz (Asama 4-5'te uygulandi). "
+                "Girdi tarafinda nedensel doldurma, pencere ici gecerli gun sayisi/orani ve eksiklik bayragi Asama 5'te henuz uygulanmamistir; Asama 6'da yalniz ilgili egitim penceresinde ogrenilerek uygulanacaktir."
             ),
         },
         {
             'diagnostic_id': 'D3_WINDOW_SAMPLE_MISMATCH_RISK',
             'category': 'Orneklem Tutarliligi / Kırılganlık Tuzagi',
+            'period_scope': 'after_warmup_d_ge_2013_03_28 (inclusive_day_d_28d_window; ilk 27 ozellik gunu 01-27 Mart dislanir)',
             'scope': '7, 14 ve 28 gunluk gecmis pencereleri',
             'observed_evidence': (
-                f"28 gunluk isinma sonrasi tam pencere (eksiksiz gecmis) sartinda gecerli hedef sayisi: 7 gunde {window_cov['window_7d']['complete_window_after_28d_warmup']}, "
-                f"14 gunde {window_cov['window_14d']['complete_window_after_28d_warmup']}, 28 gunde {window_cov['window_28d']['complete_window_after_28d_warmup']} (3.044 satirlik kayip). "
-                f"Ortak 28 gunluk isinma + nedensel gecmis kurali ile tum pencerelerde ortak {window_cov['unified_common_sample_after_28d_warmup']} satir korunuyor."
+                f"[Bulgu] d >= 2013-03-28 (hedef >= 2013-03-29) sinirinda tam gozlenen PM2.5 penceresi gecerli hedef sayisi: 7 gunde {window_cov['window_7d']['complete_observed_pm25_window_after_warmup']}, "
+                f"14 gunde {window_cov['window_14d']['complete_observed_pm25_window_after_warmup']}, 28 gunde {window_cov['window_28d']['complete_observed_pm25_window_after_warmup']} (3.044 satirlik kayip). "
+                f"Pencerede en az 1 gozlem iceren gun sayisi: 7g={window_cov['window_7d']['at_least_1_observed_pm25_in_window_after_warmup']}, 14g={window_cov['window_14d']['at_least_1_observed_pm25_in_window_after_warmup']}, 28g={window_cov['window_28d']['at_least_1_observed_pm25_in_window_after_warmup']}. "
+                f"Gecmisten ileri tasinmis (ffill) PM2.5 degeri mevcut aday hedef sayisi {window_cov['pm25_ffill_available_after_warmup']} (gelistirme doneminde {window_cov['dev_pm25_ffill_available_after_warmup']}; ilk 28 ozellik gunu dislanirsa 16.819). "
+                "[Sinir] 16.831 sayisi yalniz PM2.5 ffill varligini olcer; butun gecmis gunlerin veya tum meteoroloji girdilerinin hazir oldugunu kanitlamaz ve tam ozellik matrisiyle dogrulanmis modelleme orneklemi degildir."
             ),
             'modeling_impact_and_decision': (
-                '7, 14 ve 28 gunluk kurulumlar farkli satirlarda degerlendirilirse F(t) model yerine orneklem degisimini olcer. '
-                'Tum adaylar ve 7 kurulum, 28 gunluk ortak isinma sonrasi birebir ayni degerlendirme satirlarinda puanlanacak.'
+                '[Planlanan Tasarim ve Acik Is] Modeller her kurulum icinde ayni satirlarda karsilastirilacak; W=7/14/28 gecmis penceresi degistiginde ayni dogrulama ayindaki satir kumesi ortak tutulacak, ancak dogrulama suresi (1/2/3 ay) degistiginde dogrulama tarih kumeleri dogal olarak farklilasacaktir. '
+                'Tam X/y ozellik matrisinin kurulmasi ve modelleme ornekleminin kesin dogrulamasi Asama 6 acik isidir.'
             ),
         },
         {
             'diagnostic_id': 'D4_SEASONAL_REGIME_SHIFT',
             'category': 'Mevsimsellik ve Bolme Kaymasi',
-            'scope': 'Gelistirme (15 ay) ve kilitli test (6 ay)',
+            'period_scope': 'dev_period_and_test_target_descriptive_audit (test hedef dagilimi incelendi; testte model performansi olculmedi)',
+            'scope': 'Gelistirme (01.03.2013-31.08.2016) ve test (01.09.2016-28.02.2017)',
             'observed_evidence': (
-                'Ornek statik bolmede dogrulama (Haz-Agu 2016) ortalamasi 57.22 (std 33.42, p95 117.75), kilitli test (Eyl 2016-Sub 2017) ortalamasi 92.31 (std 85.96, p95 259.56) ug/m3. '
-                'Pilot aylarda 2015-08 ortalamasi 44.15 iken 2015-12 ortalamasi 149.17 (std 125.61) ug/m3.'
+                '[Bulgu] Gelistirme donemi pilot aylarinda 2015-08 ortalamasi 44.15 iken 2015-12 ortalamasi 149.17 (std 125.61) ug/m3. '
+                'Ornek statik bolmede dogrulama (Haz-Agu 2016) ortalamasi 57.22 (std 33.42, p95 117.75), test donemi (Eyl 2016-Sub 2017) hedef ortalamasi 92.31 (std 85.96, p95 259.56) ug/m3. '
+                "[Sinir] Test donemi hedef dagilimi Asama 4 ve 5 EDA'da mevsimsel farki gostermek uzere incelenmistir ('hic gorulmemis test' ifadesi kullanilmaz); ancak test uzerinde hicbir model egitimi veya performans olcumu yapilmamistir."
             ),
             'modeling_impact_and_decision': (
-                'Tek bir yaz dogrulama bolmesi kis rejimini temsil edemez. 15 aylik kayan secim protokolu, 1/2/3 aylik dogrulama ve 12/18/24 aylik egitim pencereleriyle mevsim gecislerini dogrudan test edecek; takvim ozellikleri (ay sin/cos) modele eklenecek.'
+                "[Planlanan Tasarim] Tek bir yaz dogrulama bolmesi kis rejimini temsil etmediginden (gelistirme donemi 2015-08 vs 2015-12 kanitiyla), Asama 6-8'de 15 aylik kayan secim protokolu, 1/2/3 aylik dogrulama ve 12/18/24 aylik egitim pencereleri uygulanacak; takvim ozellikleri modele eklenecektir."
             ),
         },
         {
             'diagnostic_id': 'D5_SPATIAL_DEPENDENCE_ACROSS_STATIONS',
             'category': 'Mekansal Bagimlilik',
+            'period_scope': 'full_period_and_dev_period (fig3 hata cubuklari i.i.d. varsayimli std/sqrt(n) olup zaman bagimliligini icermez)',
             'scope': '12 istasyon gunluk PM2.5 serileri',
             'observed_evidence': (
-                '12 istasyon arasindaki ciftli gunluk PM2.5 korelasyonu ortalama Pearson r=0.951 (min 0.876, maks 0.990), Spearman rho=0.958. '
-                'Kuzey/arka plan istasyonlari (Dingling 65.79, Huairou 69.59) ile sehir merkezi (Dongsi 86.00, Nongzhanguan 84.64) arasinda seviye farki var.'
+                '[Bulgu] 12 istasyon arasindaki ciftli gunluk PM2.5 korelasyonu gelistirme doneminde ortalama Pearson r=0.9511 (min 0.8839, maks 0.9893), Spearman rho=0.9562 (tum donemde Pearson r=0.9509, Spearman rho=0.9583). '
+                'Kuzey/arka plan istasyonlari (Dingling 65.79, Huairou 69.59) ile sehir merkezi (Dongsi 86.00, Nongzhanguan 84.64) arasinda seviye farki var. '
+                '[Sinir] fig3_seasonality_and_station_regimes.png B panelindeki std/sqrt(n) hata cubuklari zaman icindeki otokorelasyonu hesaba katmaz; betimsel grafikte kaldirilmasi veya IQR (p25-p75) gibi dagilim ozetleriyle degistirilmesi onerilir.'
             ),
             'modeling_impact_and_decision': (
-                'Istasyonlar bagimsiz tekrar (i.i.d.) sayilamaz. MAE once istasyon icinde, sonra istasyonlar arasinda esit agirlikla ozetlenecek; belirsizlik analizinde zaman bloklari korunacak ve istasyon kimligi girdi olarak kodlanacak.'
+                '[Planlanan Tasarim] Istasyonlar bagimsiz tekrar (i.i.d.) sayilamaz. MAE once istasyon icinde, sonra istasyonlar arasinda esit agirlikla ozetlenecek; belirsizlik analizinde zaman bloklari korunacak ve istasyon kimligi girdi olarak kodlanacak.'
             ),
         },
         {
             'diagnostic_id': 'D6_PHYSICAL_CONSISTENCY_AND_AUX_POLLUTANTS',
             'category': 'Fiziksel Tutarlilik ve Yardimci Kirleticiler',
+            'period_scope': 'full_period_and_dev_period (birlesik istasyon korelasyonu betimseldir)',
             'scope': 'PM10, SO2, NO2, CO, O3 ve meteoroloji',
             'observed_evidence': (
-                f"Saatlik kayitlarin {pm25_gt_pm10} tanesinde (%5.18) PM2.5 > PM10 ({pm25_gt_pm10_10} saatte fark >10 ug/m3); DEWP > TEMP sayisi {dewp_gt_temp}; RAIN %96.07 sifir ({rain_zero}/{rain_valid}). "
-                'PM10 (r=0.918), CO (r=0.826), NO2 (r=0.718) ayni gun PM2.5 ile yuksek korelasyonlu; ertesi gun hedefiyle r=0.50-0.53.'
+                f"[Bulgu] Saatlik kayitlarin {pm25_gt_pm10} tanesinde (%5.18) PM2.5 > PM10 ({pm25_gt_pm10_10} saatte fark >10 ug/m3); DEWP > TEMP sayisi {dewp_gt_temp}; RAIN %96.07 sifir ({rain_zero}/{rain_valid}). "
+                'Birlesik 12 istasyon serisinde PM10 (dev r=0.9032, tum r=0.9183), CO (dev r=0.8093, tum r=0.8258), NO2 (dev r=0.6912, tum r=0.7184) ayni gun PM2.5 ile yuksek korelasyonlu; ertesi gun hedefiyle dev r=0.387-0.505 (tum r=0.360-0.526). '
+                '[Sinir] Birlesik istasyon (pooled) korelasyonlari ortak mevsimsel/bolgesel dalgalanmayi da yansitir; nedensellik veya saf istasyon ici iliskinin kesin kaniti gibi yorumlanmamalidir.'
             ),
             'modeling_impact_and_decision': (
-                'Diger 5 kirletici (PM10, SO2, NO2, CO, O3) pilot kapsam disi yardimci EDA teshisi olarak incelendi; pilot model girdilerine alinmayacak. '
+                '[Planlanan Tasarim] Diger 5 kirletici (PM10, SO2, NO2, CO, O3) pilot kapsam disi yardimci EDA teshisi olarak incelendi; pilot model girdilerine alinmayacak. '
                 'RAIN degiskenindeki asiri sifir yigilmasi ve carpiklik nedeniyle toplam yagis ve yagisli saat/gun gostergesi birlikte degerlendirilecek.'
             ),
         },
         {
             'diagnostic_id': 'D7_TEMPORAL_LEAKAGE_BOUNDARIES',
             'category': 'Veri Sizintisi (Leakage) Denetimi',
+            'period_scope': 'protocol_boundary_definition',
             'scope': 'Hedef eslestirme, pencereleme ve on isleme',
             'observed_evidence': (
-                'd+1 gununun gercek meteorolojisi ve kirleticileri d gunu sonunda bilinmez (ayni gun PM2.5-WSPM r=-0.386, PM2.5-PM10 r=0.918). '
+                '[Bulgu ve Kavramsal Ayrim] Gun d sonunda bilinen d gunu meteorolojisiyle (orn. WSPM(d), TEMP(d)) d+1 hedefini tahmin etmek tek basina veri sizintisi degildir; gecerli bir tahmin girdisidir. '
+                'Gercek veri sizintisi, tahmin ufkundaki d+1 gununun gozlenen meteorolojisini veya kirleticilerini d gunu tahmininde kullanmaktir. '
+                'fig4 B panelindeki ayni gun [X(d) vs PM2.5(d)] korelasyonu yalnizca eszamanli iliskinin buyuklugunu gosterir; "Ayni Gun = Sizinti Riski" etiketi "Eszamanli X(d)-PM2.5(d) [d+1 degeri girilirse sizinti]" olarak netlestirilmelidir. '
                 'Ayrica d gunu hedefi d+1 oldugundan, t secim ayi basinda d = t - 1 gununun etiketi t gunune sarkar.'
             ),
             'modeling_impact_and_decision': (
-                'd+1 tahmininde yalnizca <= d gunu sonunda bilinen gecmis PM2.5 ve meteoroloji ozetleri kullanilacak. '
+                '[Planlanan Tasarim] d+1 tahmininde yalnizca <= d gunu sonunda bilinen gecmis PM2.5 ve meteoroloji ozetleri kullanilacak. '
                 'Egitim/dogrulama bolmesi target_date (d+1) uzerinden yapilacak; doldurma ve olcekleme parametreleri yalnizca ilgili egitim penceresinde ogrenilecek.'
             ),
         },
@@ -1088,6 +1251,12 @@ def main() -> None:
 
     both_pm = data[['PM2.5', 'PM10']].dropna()
     valid_targets = daily[daily['target_pm25_next_day'].notna()]['target_pm25_next_day']
+    dev_daily = daily[daily['split'] != 'test']
+    dev_valid_targets = dev_daily[dev_daily['target_pm25_next_day'].notna()]['target_pm25_next_day']
+    piv_dev = dev_daily.pivot(index='date', columns='station', values='pm25_mean')
+    p_corr_dev = piv_dev.corr(method='pearson').values
+    s_corr_dev = piv_dev.corr(method='spearman').values
+    tri_dev = np.triu_indices_from(p_corr_dev, k=1)
 
     summary = {
         'raw_shape': [int(len(data)), int(data.shape[1] - 2)],
@@ -1115,6 +1284,20 @@ def main() -> None:
             'skewness': round(float(valid_targets.skew()), 4),
             'log1p_skewness': round(float(np.log1p(valid_targets).skew()), 4),
         },
+        'development_period_target_distribution': {
+            'period_scope': 'development_only_train_plus_validation_target_date_le_2016_08_31',
+            'rows': int(len(dev_valid_targets)),
+            'mean': round(float(dev_valid_targets.mean()), 4),
+            'std': round(float(dev_valid_targets.std()), 4),
+            'median': round(float(dev_valid_targets.median()), 4),
+            'iqr': round(float(dev_valid_targets.quantile(0.75) - dev_valid_targets.quantile(0.25)), 4),
+            'p05': round(float(dev_valid_targets.quantile(0.05)), 4),
+            'p95': round(float(dev_valid_targets.quantile(0.95)), 4),
+            'p99': round(float(dev_valid_targets.quantile(0.99)), 4),
+            'max': round(float(dev_valid_targets.max()), 4),
+            'skewness': round(float(dev_valid_targets.skew()), 4),
+            'log1p_skewness': round(float(np.log1p(dev_valid_targets).skew()), 4),
+        },
         'split_target_summary': {
             sp: {
                 'rows': int(len(g)),
@@ -1125,6 +1308,24 @@ def main() -> None:
                 'max': round(float(g['target_pm25_next_day'].max()), 4),
             }
             for sp, g in daily[daily['target_pm25_next_day'].notna()].groupby('split')
+        },
+        'eda_period_and_test_audit_policy': {
+            'test_target_distribution_previously_inspected': True,
+            'test_model_performance_evaluated': False,
+            'terminology_note': (
+                'Test donemi (2016-09..2017-02) hedef dagilimi Asama 4 ve Asama 5 betimsel EDA '
+                'tablolarinda incelenmistir; bu nedenle "hic gorulmemis test" ifadesi kullanilmaz, '
+                '"model secimi ve hiperparametre kararlarinda kullanilmayan, model performansi '
+                'henuz olculmemis nihai test donemi" ifadesi kullanilir.'
+            ),
+            'outputs_period_scope': {
+                'missingness_summary.csv': 'full_period_2013_03_to_2017_02',
+                'station_missingness_and_regimes.csv': 'full_period_2013_03_to_2017_02',
+                'feature_distributions.csv': 'full_period_and_split_subsets_including_development_and_test',
+                'correlations_and_lags.csv': 'both_full_period_and_development_period_reported_separately',
+                'monthly_regime_summary.csv': 'all_48_months_labeled_by_development_vs_test_period_scope',
+                'anomalies_and_leakage_audit.csv': 'full_period_and_development_period_explicitly_labeled',
+            },
         },
         'missingness_highlights': {
             'total_hourly_missing_cells': int(data[POLLUTANT_COLS + MET_NUM_COLS + ['wd']].isna().sum().sum()),
@@ -1139,12 +1340,22 @@ def main() -> None:
         },
         'window_coverage_audit': window_cov,
         'inter_station_pm25_correlation': {
+            'period_scope': 'full_period_2013_03_to_2017_02',
             'pearson_mean': round(float(p_corr[tri].mean()), 4),
             'pearson_min': round(float(p_corr[tri].min()), 4),
             'pearson_max': round(float(p_corr[tri].max()), 4),
             'spearman_mean': round(float(s_corr[tri].mean()), 4),
             'spearman_min': round(float(s_corr[tri].min()), 4),
             'spearman_max': round(float(s_corr[tri].max()), 4),
+            'development_period': {
+                'period_scope': 'development_2013_03_to_2016_08',
+                'pearson_mean': round(float(p_corr_dev[tri_dev].mean()), 4),
+                'pearson_min': round(float(p_corr_dev[tri_dev].min()), 4),
+                'pearson_max': round(float(p_corr_dev[tri_dev].max()), 4),
+                'spearman_mean': round(float(s_corr_dev[tri_dev].mean()), 4),
+                'spearman_min': round(float(s_corr_dev[tri_dev].min()), 4),
+                'spearman_max': round(float(s_corr_dev[tri_dev].max()), 4),
+            },
         },
         'physical_and_sensor_anomalies': {
             'hourly_pm25_gt_pm10_count': int((both_pm['PM2.5'] > both_pm['PM10']).sum()),
@@ -1170,7 +1381,12 @@ def main() -> None:
             'reports/stage5/monthly_regime_summary.csv',
             'reports/stage5/anomalies_and_leakage_audit.csv',
         ],
-        'scope': 'Stage 5 EDA and raw data diagnostics only. No model training, hyperparameter tuning, or test evaluation.',
+        'scope': (
+            'Stage 5 EDA and raw data diagnostics only. No causal feature imputation applied yet, '
+            'no full modeling feature matrix (X/y) built, no model training, hyperparameter tuning, '
+            'or test performance evaluation executed. Test target distributions were descriptively '
+            'inspected in Stage 4-5 EDA; modeling decisions are justified using development-period summaries.'
+        ),
     }
     (REPORT / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
     update_progress_docx(ROOT / 'reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx')

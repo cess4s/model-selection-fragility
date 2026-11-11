@@ -1,22 +1,22 @@
-feature,pilot_role,n_pairs_next_day,pearson_same_day_d,spearman_same_day_d,pearson_target_d_plus_1,spearman_target_d_plus_1
-"pm25_mean (lag 0, gun d)",pilot_ana_girdi,16962,1.0,1.0,0.5586,0.5289
-pm25_lag1 (gun d-1),pilot_gecmis_girdisi,16853,0.5586,0.5289,0.2068,0.154
-pm25_lag2 (gun d-2),pilot_gecmis_girdisi,16820,0.2068,0.154,0.0743,0.001
-pm25_lag3 (gun d-3),pilot_gecmis_girdisi,16797,0.0743,0.001,0.0351,-0.0183
-pm25_lag7 (gun d-7),pilot_gecmis_girdisi,16735,0.0314,0.0144,0.0663,0.042
-pm25_lag14 (gun d-14),pilot_gecmis_girdisi,16638,0.0913,0.0644,0.1032,0.0768
-pm25_lag21 (gun d-21),pilot_gecmis_girdisi,16557,0.0789,0.0742,0.083,0.09
-pm25_lag28 (gun d-28),pilot_gecmis_girdisi,16471,0.0818,0.0511,0.0823,0.0784
-pm25_roll7_mean (7g ortalama),pilot_pencere_ozeti,17147,0.4781,0.4074,0.237,0.18
-pm25_roll14_mean (14g ortalama),pilot_pencere_ozeti,17150,0.3851,0.3211,0.2367,0.183
-pm25_roll28_mean (28g ortalama),pilot_pencere_ozeti,17152,0.321,0.2625,0.2262,0.178
-temp_mean (gun d),pilot_meteoroloji_girdisi,17152,-0.1512,-0.0546,-0.1783,-0.0853
-pres_mean (gun d),pilot_meteoroloji_girdisi,17152,0.0484,-0.0268,0.1618,0.1055
-dewp_mean (gun d),pilot_meteoroloji_girdisi,17152,0.0837,0.1792,-0.0298,0.0368
-rain_sum (gun d),pilot_meteoroloji_girdisi,17152,-0.0361,0.0124,-0.0936,-0.1858
-wspm_mean (gun d),pilot_meteoroloji_girdisi,17152,-0.3856,-0.4495,-0.3695,-0.4103
-pm10_mean (gun d),yardimci_kirletici_kapsam_disi,17152,0.9183,0.9112,0.517,0.4984
-so2_mean (gun d),yardimci_kirletici_kapsam_disi,17109,0.5019,0.5189,0.3601,0.3905
-no2_mean (gun d),yardimci_kirletici_kapsam_disi,17060,0.7184,0.6681,0.5258,0.4647
-co_mean (gun d),yardimci_kirletici_kapsam_disi,16825,0.8258,0.8447,0.5007,0.4654
-o3_mean (gun d),yardimci_kirletici_kapsam_disi,17076,-0.2028,-0.2029,-0.1542,-0.114
+feature,pilot_role,period_scope,aggregation_scope,n_pairs_same_day_d,n_pairs_next_day,pearson_same_day_d,spearman_same_day_d,pearson_target_d_plus_1,spearman_target_d_plus_1,dev_n_pairs_same_day_d,dev_n_pairs_next_day,dev_pearson_same_day_d,dev_spearman_same_day_d,dev_pearson_target_d_plus_1,dev_spearman_target_d_plus_1
+"pm25_mean (lag 0, gun d)",pilot_ana_girdi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17164,16962,1.0,1.0,0.5586,0.5289,15036,14885,1.0,1.0,0.5552,0.5213
+pm25_lag1 (gun d-1),pilot_gecmis_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,16962,16853,0.5586,0.5289,0.2068,0.154,14873,14786,0.555,0.5209,0.1939,0.1503
+pm25_lag2 (gun d-2),pilot_gecmis_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,16853,16820,0.2068,0.154,0.0743,0.001,14774,14754,0.1934,0.1491,0.0492,-0.0102
+pm25_lag3 (gun d-3),pilot_gecmis_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,16820,16797,0.0743,0.001,0.0351,-0.0183,14742,14733,0.0484,-0.0119,0.017,-0.0247
+pm25_lag7 (gun d-7),pilot_gecmis_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,16740,16735,0.0314,0.0144,0.0663,0.042,14663,14660,0.0242,0.0006,0.0636,0.0187
+pm25_lag14 (gun d-14),pilot_gecmis_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,16652,16638,0.0913,0.0644,0.1032,0.0768,14564,14564,0.0721,0.0625,0.0807,0.075
+pm25_lag21 (gun d-21),pilot_gecmis_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,16570,16557,0.0789,0.0742,0.083,0.09,14481,14478,0.0714,0.073,0.0793,0.0844
+pm25_lag28 (gun d-28),pilot_gecmis_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,16481,16471,0.0818,0.0511,0.0823,0.0784,14394,14397,0.0871,0.0625,0.0857,0.0833
+pm25_roll7_mean (7g ortalama),pilot_pencere_ozeti,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17164,17147,0.4781,0.4074,0.237,0.18,15036,15031,0.4737,0.4054,0.2275,0.1748
+pm25_roll14_mean (14g ortalama),pilot_pencere_ozeti,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17164,17150,0.3851,0.3211,0.2367,0.183,15036,15034,0.3825,0.3206,0.2287,0.1837
+pm25_roll28_mean (28g ortalama),pilot_pencere_ozeti,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17164,17152,0.321,0.2625,0.2262,0.178,15036,15036,0.3131,0.2587,0.2153,0.1733
+temp_mean (gun d),pilot_meteoroloji_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17164,17152,-0.1512,-0.0546,-0.1783,-0.0853,15036,15036,-0.1378,-0.0432,-0.1622,-0.067
+pres_mean (gun d),pilot_meteoroloji_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17164,17152,0.0484,-0.0268,0.1618,0.1055,15036,15036,0.047,-0.0242,0.1506,0.0955
+dewp_mean (gun d),pilot_meteoroloji_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17164,17152,0.0837,0.1792,-0.0298,0.0368,15036,15036,0.0937,0.1814,-0.018,0.0442
+rain_sum (gun d),pilot_meteoroloji_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17164,17152,-0.0361,0.0124,-0.0936,-0.1858,15036,15036,-0.03,0.025,-0.0891,-0.1813
+wspm_mean (gun d),pilot_meteoroloji_girdisi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17164,17152,-0.3856,-0.4495,-0.3695,-0.4103,15036,15036,-0.3721,-0.4221,-0.3565,-0.3817
+pm10_mean (gun d),yardimci_kirletici_kapsam_disi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17164,17152,0.9183,0.9112,0.517,0.4984,15036,15036,0.9032,0.9,0.5048,0.4843
+so2_mean (gun d),yardimci_kirletici_kapsam_disi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17126,17109,0.5019,0.5189,0.3601,0.3905,14998,14993,0.5302,0.5255,0.3874,0.3955
+no2_mean (gun d),yardimci_kirletici_kapsam_disi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17073,17060,0.7184,0.6681,0.5258,0.4647,14945,14944,0.6912,0.6439,0.5041,0.4447
+co_mean (gun d),yardimci_kirletici_kapsam_disi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,16843,16825,0.8258,0.8447,0.5007,0.4654,14717,14711,0.8093,0.8347,0.4778,0.4543
+o3_mean (gun d),yardimci_kirletici_kapsam_disi,full_period_2013_03_to_2017_02_and_dev_2013_03_to_2016_08,pooled_across_12_stations_descriptive_not_causal,17090,17076,-0.2028,-0.2029,-0.1542,-0.114,14977,14975,-0.1747,-0.1547,-0.1241,-0.0654
