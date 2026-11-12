@@ -30,6 +30,16 @@ Aşama 4 tamamlandıktan sonra (veya doğrudan `--download` ile) ham veri teşhi
 
 Bu komut `reports/stage5/` altındaki tüm CSV tablolarını, `summary.json` özetini ve 5 PNG figürü deterministik olarak üretir; ayrıca `reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx` belgesindeki **Aşama 5** tablolarını günceller.
 
+## Aşama 6 çalıştırma (üç aylık baseline pilotu)
+
+Aşama 4 ile ham arşiv ve günlük hedef tablosu hazırlandıktan sonra, güncel `requirements.txt` paketlerinin kurulu olduğu Python 3.13 ortamında repo kökünden çalıştırın. macOS’ta XGBoost için OpenMP çalışma zamanı (`libomp`) gerekir.
+
+```sh
+python src/stage6.py --config configs/stage6.json
+```
+
+Komut Haziran, Eylül ve Aralık 2015 için Persistence, Ridge, Random Forest ve XGBoost modellerini çalıştırır. Sonuçlar ve tekrar üretim kontrolleri `reports/stage6/` altında kaydedilir. Özellik sözlüğü, bölmeler ve istasyon bazında eşit ağırlıkla hesaplanan skorlar [pilot raporunda](reports/stage6/baseline_report.md) yer alır.
+
 ## Ekip için veriye erişim
 
 Ham arşiv ve üretilen CSV, boyutları ve yeniden üretilebilir olmaları nedeniyle Git'e eklenmez. Repoyu klonladıktan sonra yukarıdaki **Aşama 4 çalıştırma** komutlarını repo kökünde çalıştırın. `--download` komutu hem veriyi indirir hem de günlük hedef dosyasını üretir.

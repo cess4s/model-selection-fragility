@@ -1,0 +1,66 @@
+{
+  "python": "3.13.13 (main, May 10 2026, 19:20:37) [Clang 22.1.3 ]",
+  "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "cloudpickle": "3.1.2",
+    "contourpy": "1.4.0",
+    "cycler": "0.12.1",
+    "fonttools": "4.68.0",
+    "joblib": "1.6.0",
+    "kiwisolver": "1.5.1",
+    "lxml": "6.1.3",
+    "matplotlib": "3.10.6",
+    "narwhals": "2.28.0",
+    "numpy": "2.5.4",
+    "packaging": "26.3",
+    "pandas": "3.1.0",
+    "pillow": "13.0.0",
+    "pyparsing": "3.3.3",
+    "python-dateutil": "3.0.0",
+    "python-docx": "1.2.0",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "six": "1.17.0",
+    "threadpoolctl": "3.8.0",
+    "typing_extensions": "4.16.0",
+    "tzdata": "2026.6",
+    "xgboost": "3.4.1"
+  },
+  "openmp_libraries": [
+    {
+      "file": "libomp.dylib",
+      "sha256": "7fe04d06d824817d39e4c99ec44e837fd6b5f0f75f2cc3e77a384c298f3f1709"
+    },
+    {
+      "file": "libomp.dylib",
+      "sha256": "e2c9898f711b7c046d5e0773940114d76ba4b991c98db374a98de6bd0edbfb26"
+    }
+  ],
+  "seed": 42,
+  "config": "configs/stage6.json",
+  "config_sha256": "c0de39a603363da66db9f90b8d73deccda3b9ff1ef0c42c0d0e1b7502bb849cd",
+  "data_sha256": {
+    "data/raw/beijing.zip": "b04da438b2f331ac0ffd45aebdfec0d20d2367feb5f6948c4b1f7ce1191e33c4",
+    "data/processed/daily_targets.csv": "98183e73d1d82331759891a812078bc9f2650ea09beb36a224d1c1f1cc669962"
+  },
+  "code_version": {
+    "git_head": "ab9c2362ffdbbba97bdb6e2202898bc335b8a8a8",
+    "source_sha256": {
+      "src/rawdata.py": "81fe086e2004e55cc991888fac7ae30a76172b5a5913abfad11926164349536c",
+      "src/stage4.py": "1fc5bf00ed89c5693b2d0a90291b0eac80745274adbde785cb5334f6e23faeb2",
+      "src/stage5.py": "9de1ecd0b1b66c4f0406b8bde9ecf61b5878722b153e98b836d8230c3ee31bba",
+      "src/features.py": "5fdcd5078202c39521fba2e133dd63104ff9d3b4652d6770eaa9fd980f1bf864",
+      "src/stage6.py": "d841bda7767de6af84a988fab2c7eb09c5fffdd9c78f19f7ebf67419956e7cf8",
+      "requirements.txt": "8fb340108a128d9d9d2350c9332c781f46f4d130471411dcef60a7e4d0ab4a36"
+    }
+  },
+  "selection_months": [
+    "2015-06",
+    "2015-09",
+    "2015-12"
+  ],
+  "device": "CPU",
+  "command": "python src/stage6.py --config configs/stage6.json",
+  "started_at_utc": "2026-11-12T14:06:44.496669+00:00",
+  "finished_at_utc": "2026-11-12T14:07:04.829601+00:00"
+}

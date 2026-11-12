@@ -1,0 +1,91 @@
+{
+  "data_and_leakage": {
+    "17_18_hour_boundary": true,
+    "exact_next_day_and_missing_target": true,
+    "station_isolation_and_calendar_lags": true,
+    "circular_wind": true,
+    "future_observations_leave_past_features_unchanged": true,
+    "validation_changes_leave_training_preprocessing_unchanged": true,
+    "persistence_training_median_fallback": true,
+    "raw_data": {
+      "archive_sha256_verified": true,
+      "station_csv_count": 12,
+      "expected_rows": 420768,
+      "duplicate_station_hours": 0,
+      "missing_timestamps": {
+        "Aotizhongxin": 0,
+        "Changping": 0,
+        "Dingling": 0,
+        "Dongsi": 0,
+        "Guanyuan": 0,
+        "Gucheng": 0,
+        "Huairou": 0,
+        "Nongzhanguan": 0,
+        "Shunyi": 0,
+        "Tiantan": 0,
+        "Wanliu": 0,
+        "Wanshouxigong": 0
+      }
+    },
+    "stage4_target_agreement": {
+      "stage4_rows": 17152,
+      "stage5_valid_rows": 17152,
+      "tolerance": {
+        "rtol": 1e-09,
+        "atol": 1e-09
+      },
+      "key_sets_equal": true,
+      "target_date_equal": true,
+      "split_equal": true,
+      "pm25_mean_equal": true,
+      "pm25_mean_max_abs_diff": 0.0,
+      "target_pm25_next_day_equal": true,
+      "target_pm25_next_day_max_abs_diff": 0.0,
+      "pm25_hours_equal": true
+    },
+    "matrix_rows_before_pilot_splits": 16831,
+    "model_feature_count": 43
+  },
+  "fair_evaluation": {
+    "shared_station_date_keys": true,
+    "duplicate_prediction_keys": 0,
+    "target_dates_non_overlapping": true,
+    "june_split_example_matches": true,
+    "finite_predictions": true,
+    "manual_station_macro_mae_rmse": true,
+    "coverage_gaps": []
+  },
+  "pilot": {
+    "selection_months": [
+      "2015-06",
+      "2015-09",
+      "2015-12"
+    ],
+    "models": [
+      "Persistence",
+      "Ridge",
+      "Random Forest",
+      "XGBoost"
+    ],
+    "debug_month": "2015-06",
+    "completed_model_phase_runs": 24,
+    "prediction_rows": 17272,
+    "validation_winners": {
+      "2015-06": "XGBoost",
+      "2015-09": "Persistence",
+      "2015-12": "Persistence"
+    }
+  },
+  "reproducibility": {
+    "tolerance": {
+      "rtol": 1e-09,
+      "atol": 1e-09
+    },
+    "repeat_predictions_match": true,
+    "repeat_metrics_match": true,
+    "repeat_validation_winners_match": true,
+    "saved_metrics_recompute_from_saved_predictions": true,
+    "report_scores_generated_from_saved_predictions": true,
+    "max_abs_prediction_difference_on_repeat": 0.0
+  }
+}

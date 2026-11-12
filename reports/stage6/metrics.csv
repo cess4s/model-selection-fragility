@@ -1,0 +1,313 @@
+selection_month,model,phase,scope,station,mae,rmse,n_rows,n_stations,validation_winner
+2015-06,Persistence,validation,station,Aotizhongxin,35.54184050651442,48.527497168370545,90,1,False
+2015-06,Persistence,validation,station,Changping,32.81053940021331,44.17773867522441,90,1,False
+2015-06,Persistence,validation,station,Dingling,32.19008349086326,45.35844826334355,92,1,False
+2015-06,Persistence,validation,station,Dongsi,38.23354978354978,52.62530264141718,90,1,False
+2015-06,Persistence,validation,station,Guanyuan,34.64859333500638,47.267124062734496,90,1,False
+2015-06,Persistence,validation,station,Gucheng,34.5082130377499,47.13743807696451,92,1,False
+2015-06,Persistence,validation,station,Huairou,33.09218761110066,43.27611935730238,90,1,False
+2015-06,Persistence,validation,station,Nongzhanguan,36.24392201871008,50.10866036408205,88,1,False
+2015-06,Persistence,validation,station,Shunyi,34.30803724866816,45.37405581222226,92,1,False
+2015-06,Persistence,validation,station,Tiantan,35.123245177947446,48.36168819631049,92,1,False
+2015-06,Persistence,validation,station,Wanliu,35.52069653193249,48.58042482087535,89,1,False
+2015-06,Persistence,validation,station,Wanshouxigong,35.00762149021797,48.12197850162493,89,1,False
+2015-06,Ridge,validation,station,Aotizhongxin,33.61691786190728,42.41840678116085,90,1,False
+2015-06,Ridge,validation,station,Changping,33.26840511306197,41.08022467538235,90,1,False
+2015-06,Ridge,validation,station,Dingling,33.61744779328932,41.37751641659177,92,1,False
+2015-06,Ridge,validation,station,Dongsi,35.05270943115869,44.40770051934547,90,1,False
+2015-06,Ridge,validation,station,Guanyuan,32.0572387882303,41.3136142241001,90,1,False
+2015-06,Ridge,validation,station,Gucheng,32.393637733642954,41.40723499376553,92,1,False
+2015-06,Ridge,validation,station,Huairou,26.726302460471455,34.493220932479275,90,1,False
+2015-06,Ridge,validation,station,Nongzhanguan,32.04529314940144,41.15241046059529,88,1,False
+2015-06,Ridge,validation,station,Shunyi,30.570325053531533,38.679662480398484,92,1,False
+2015-06,Ridge,validation,station,Tiantan,32.113844955477354,41.08354221996013,92,1,False
+2015-06,Ridge,validation,station,Wanliu,35.42513179918927,43.83159861058953,89,1,False
+2015-06,Ridge,validation,station,Wanshouxigong,30.82933968029511,40.07646979699249,89,1,False
+2015-06,Random Forest,validation,station,Aotizhongxin,32.07304145149482,41.93435389500177,90,1,False
+2015-06,Random Forest,validation,station,Changping,31.430406992108747,40.50947998895336,90,1,False
+2015-06,Random Forest,validation,station,Dingling,32.123063449133376,41.63002568272618,92,1,False
+2015-06,Random Forest,validation,station,Dongsi,32.81795178070424,43.426815888671655,90,1,False
+2015-06,Random Forest,validation,station,Guanyuan,31.221794294010028,41.40737030896982,90,1,False
+2015-06,Random Forest,validation,station,Gucheng,32.37390615666937,43.29183609074093,92,1,False
+2015-06,Random Forest,validation,station,Huairou,30.92078951355262,38.990062613820285,90,1,False
+2015-06,Random Forest,validation,station,Nongzhanguan,32.23370875724537,42.49877903502307,88,1,False
+2015-06,Random Forest,validation,station,Shunyi,30.19025707700116,38.06866186695336,92,1,False
+2015-06,Random Forest,validation,station,Tiantan,32.64542483966207,42.78735208102099,92,1,False
+2015-06,Random Forest,validation,station,Wanliu,33.349025611764056,44.29066878468632,89,1,False
+2015-06,Random Forest,validation,station,Wanshouxigong,32.02850049037286,41.43402187750821,89,1,False
+2015-06,XGBoost,validation,station,Aotizhongxin,31.10506373669312,40.547074412667314,90,1,True
+2015-06,XGBoost,validation,station,Changping,30.971426102792833,38.59806168224131,90,1,True
+2015-06,XGBoost,validation,station,Dingling,32.06791809312788,40.21477316165735,92,1,True
+2015-06,XGBoost,validation,station,Dongsi,32.51941719037839,42.54301325337494,90,1,True
+2015-06,XGBoost,validation,station,Guanyuan,29.676482040786837,39.61854868005099,90,1,True
+2015-06,XGBoost,validation,station,Gucheng,32.184329878396795,41.423519012843926,92,1,True
+2015-06,XGBoost,validation,station,Huairou,29.5946334084254,37.044836472153676,90,1,True
+2015-06,XGBoost,validation,station,Nongzhanguan,31.00345253690605,40.70820005656508,88,1,True
+2015-06,XGBoost,validation,station,Shunyi,29.17652603048968,36.19465292044011,92,1,True
+2015-06,XGBoost,validation,station,Tiantan,30.97970084123877,40.80611198019836,92,1,True
+2015-06,XGBoost,validation,station,Wanliu,32.32778141566873,41.526836756849626,89,1,True
+2015-06,XGBoost,validation,station,Wanshouxigong,30.549731289254417,39.848973002095235,89,1,True
+2015-06,Persistence,forward,station,Aotizhongxin,34.437047101449274,46.59687502415098,28,1,False
+2015-06,Persistence,forward,station,Changping,31.65205627705628,42.20844947036847,28,1,False
+2015-06,Persistence,forward,station,Dingling,27.725873015873013,38.97949739440186,30,1,False
+2015-06,Persistence,forward,station,Dongsi,34.36765873015873,46.41885492561189,30,1,False
+2015-06,Persistence,forward,station,Guanyuan,30.653156565656566,41.943317542107216,30,1,False
+2015-06,Persistence,forward,station,Gucheng,32.523791878411444,42.80752518769879,28,1,False
+2015-06,Persistence,forward,station,Huairou,27.636111111111113,36.72738415880313,30,1,False
+2015-06,Persistence,forward,station,Nongzhanguan,33.07517676767677,44.71480878324017,30,1,False
+2015-06,Persistence,forward,station,Shunyi,35.13678743961353,46.257126772766476,30,1,False
+2015-06,Persistence,forward,station,Tiantan,32.43956176673568,43.675186239229184,30,1,False
+2015-06,Persistence,forward,station,Wanliu,30.424028326745717,40.49548522783783,30,1,False
+2015-06,Persistence,forward,station,Wanshouxigong,32.754479902905686,44.952306642792614,29,1,False
+2015-06,Ridge,forward,station,Aotizhongxin,32.958165265899815,42.25131773694008,28,1,False
+2015-06,Ridge,forward,station,Changping,33.2800041233683,41.7851220435935,28,1,False
+2015-06,Ridge,forward,station,Dingling,31.165421020080966,40.1005445366229,30,1,False
+2015-06,Ridge,forward,station,Dongsi,31.99165857325967,42.37199969203829,30,1,False
+2015-06,Ridge,forward,station,Guanyuan,30.548844932960943,38.46045926448589,30,1,False
+2015-06,Ridge,forward,station,Gucheng,31.86106568954278,40.18640749905179,28,1,False
+2015-06,Ridge,forward,station,Huairou,30.593365240783633,39.502377613668834,30,1,False
+2015-06,Ridge,forward,station,Nongzhanguan,31.327071282865298,40.76584559155674,30,1,False
+2015-06,Ridge,forward,station,Shunyi,32.327338784832044,43.12347164299544,30,1,False
+2015-06,Ridge,forward,station,Tiantan,31.26426608432479,39.9451141452571,30,1,False
+2015-06,Ridge,forward,station,Wanliu,31.842840699828976,40.276799086378354,30,1,False
+2015-06,Ridge,forward,station,Wanshouxigong,32.418444972380655,40.747730995602005,29,1,False
+2015-06,Random Forest,forward,station,Aotizhongxin,33.64312461450889,42.95771736919667,28,1,False
+2015-06,Random Forest,forward,station,Changping,33.292772595234844,41.248305938171875,28,1,False
+2015-06,Random Forest,forward,station,Dingling,31.390743281335926,38.656383224845946,30,1,False
+2015-06,Random Forest,forward,station,Dongsi,34.54732087919545,43.26113967788415,30,1,False
+2015-06,Random Forest,forward,station,Guanyuan,32.02784762989331,39.539116145328514,30,1,False
+2015-06,Random Forest,forward,station,Gucheng,34.496157775512536,41.99547245591324,28,1,False
+2015-06,Random Forest,forward,station,Huairou,28.53078500656526,35.61937191739842,30,1,False
+2015-06,Random Forest,forward,station,Nongzhanguan,32.59806940699794,40.81859420030238,30,1,False
+2015-06,Random Forest,forward,station,Shunyi,35.04981541754528,44.470466409694566,30,1,False
+2015-06,Random Forest,forward,station,Tiantan,34.07430971475825,41.533222102349264,30,1,False
+2015-06,Random Forest,forward,station,Wanliu,31.67085072265431,39.492842874343616,30,1,False
+2015-06,Random Forest,forward,station,Wanshouxigong,32.89653869505765,40.838813312232205,29,1,False
+2015-06,XGBoost,forward,station,Aotizhongxin,33.27495796566918,42.408395013929415,28,1,True
+2015-06,XGBoost,forward,station,Changping,34.17058246441906,39.67397936483953,28,1,True
+2015-06,XGBoost,forward,station,Dingling,33.497387136429076,38.5230655187168,30,1,True
+2015-06,XGBoost,forward,station,Dongsi,32.782287521824216,41.641927703077705,30,1,True
+2015-06,XGBoost,forward,station,Guanyuan,30.724464601590558,38.165218483976716,30,1,True
+2015-06,XGBoost,forward,station,Gucheng,33.972197217006105,41.1108741329951,28,1,True
+2015-06,XGBoost,forward,station,Huairou,31.03090954292403,35.86202667267247,30,1,True
+2015-06,XGBoost,forward,station,Nongzhanguan,31.05611496973519,39.463737868635235,30,1,True
+2015-06,XGBoost,forward,station,Shunyi,34.07330231889681,42.952214659179745,30,1,True
+2015-06,XGBoost,forward,station,Tiantan,32.395926988801406,39.4570237281007,30,1,True
+2015-06,XGBoost,forward,station,Wanliu,31.240440859855344,38.09142281014286,30,1,True
+2015-06,XGBoost,forward,station,Wanshouxigong,32.130706169944794,39.59977015234757,29,1,True
+2015-09,Persistence,validation,station,Aotizhongxin,27.356080888127366,37.05476383623167,87,1,True
+2015-09,Persistence,validation,station,Changping,24.77503476796955,34.26791745150514,90,1,True
+2015-09,Persistence,validation,station,Dingling,23.59314417466591,33.50223935069102,92,1,True
+2015-09,Persistence,validation,station,Dongsi,28.10234458751708,38.08577607261803,92,1,True
+2015-09,Persistence,validation,station,Guanyuan,25.7410959786905,34.69296141105655,92,1,True
+2015-09,Persistence,validation,station,Gucheng,26.218265883197233,34.369495815199265,90,1,True
+2015-09,Persistence,validation,station,Huairou,22.54519017405173,30.938293720163994,92,1,True
+2015-09,Persistence,validation,station,Nongzhanguan,27.029757363528255,36.49313495586069,92,1,True
+2015-09,Persistence,validation,station,Shunyi,28.34302536231884,38.33981124771156,92,1,True
+2015-09,Persistence,validation,station,Tiantan,27.744039507660208,37.306327123192155,89,1,True
+2015-09,Persistence,validation,station,Wanliu,25.950010979358805,34.183267109260576,90,1,True
+2015-09,Persistence,validation,station,Wanshouxigong,25.848651055638634,35.12839747814118,91,1,True
+2015-09,Ridge,validation,station,Aotizhongxin,31.834047721823644,38.32046265620087,87,1,False
+2015-09,Ridge,validation,station,Changping,31.755327508242296,37.848600156210956,90,1,False
+2015-09,Ridge,validation,station,Dingling,31.125327644356304,37.86065482871482,92,1,False
+2015-09,Ridge,validation,station,Dongsi,30.3589384770427,37.7482724844862,92,1,False
+2015-09,Ridge,validation,station,Guanyuan,30.18171532288458,36.21268365807531,92,1,False
+2015-09,Ridge,validation,station,Gucheng,31.42530601086647,37.506364806462955,90,1,False
+2015-09,Ridge,validation,station,Huairou,28.829857703776696,36.22637751611678,92,1,False
+2015-09,Ridge,validation,station,Nongzhanguan,33.07032147262993,40.15825789427225,92,1,False
+2015-09,Ridge,validation,station,Shunyi,31.371661472317925,39.109946689768364,92,1,False
+2015-09,Ridge,validation,station,Tiantan,30.642866935569586,37.83215883802661,89,1,False
+2015-09,Ridge,validation,station,Wanliu,32.29140437531735,38.378014569562886,90,1,False
+2015-09,Ridge,validation,station,Wanshouxigong,29.315061001807408,35.79690241695007,91,1,False
+2015-09,Random Forest,validation,station,Aotizhongxin,28.981454120276066,36.60844498394994,87,1,False
+2015-09,Random Forest,validation,station,Changping,28.68628966844031,36.026089918975174,90,1,False
+2015-09,Random Forest,validation,station,Dingling,29.577839614585148,36.4802699308679,92,1,False
+2015-09,Random Forest,validation,station,Dongsi,29.403367727762564,37.08466671448353,92,1,False
+2015-09,Random Forest,validation,station,Guanyuan,27.891867014639857,34.9114294152069,92,1,False
+2015-09,Random Forest,validation,station,Gucheng,28.701807616956597,34.954182378796105,90,1,False
+2015-09,Random Forest,validation,station,Huairou,26.481399620084527,33.17417459771681,92,1,False
+2015-09,Random Forest,validation,station,Nongzhanguan,29.136608205876627,37.18622471768635,92,1,False
+2015-09,Random Forest,validation,station,Shunyi,30.723654134720622,38.75562230809669,92,1,False
+2015-09,Random Forest,validation,station,Tiantan,29.262352689847027,37.293170178983274,89,1,False
+2015-09,Random Forest,validation,station,Wanliu,27.496440746111148,33.48360029999443,90,1,False
+2015-09,Random Forest,validation,station,Wanshouxigong,28.314013841988942,36.0562155853635,91,1,False
+2015-09,XGBoost,validation,station,Aotizhongxin,28.785064832341583,35.507253696285716,87,1,False
+2015-09,XGBoost,validation,station,Changping,28.413350985449704,34.15470439380633,90,1,False
+2015-09,XGBoost,validation,station,Dingling,30.709068582611255,36.304367894074794,92,1,False
+2015-09,XGBoost,validation,station,Dongsi,28.57057835910421,35.035088639903336,92,1,False
+2015-09,XGBoost,validation,station,Guanyuan,26.903838586432254,32.85185727895997,92,1,False
+2015-09,XGBoost,validation,station,Gucheng,28.995075040791086,34.52012332934895,90,1,False
+2015-09,XGBoost,validation,station,Huairou,27.606802247846087,32.6218392831497,92,1,False
+2015-09,XGBoost,validation,station,Nongzhanguan,29.218229956641313,35.701123745406996,92,1,False
+2015-09,XGBoost,validation,station,Shunyi,30.41562481225652,37.457090493880024,92,1,False
+2015-09,XGBoost,validation,station,Tiantan,28.931289313400786,35.54848704106691,89,1,False
+2015-09,XGBoost,validation,station,Wanliu,28.45818630269324,33.38178864973042,90,1,False
+2015-09,XGBoost,validation,station,Wanshouxigong,28.117444574540354,34.09910099659091,91,1,False
+2015-09,Persistence,forward,station,Aotizhongxin,31.058590250329384,42.24296124568931,30,1,True
+2015-09,Persistence,forward,station,Changping,24.36833082376561,35.59617947034133,30,1,True
+2015-09,Persistence,forward,station,Dingling,23.436354225484664,34.215457442595216,30,1,True
+2015-09,Persistence,forward,station,Dongsi,31.611599692577954,43.40703133382699,30,1,True
+2015-09,Persistence,forward,station,Guanyuan,30.126893939393938,41.03556095060246,30,1,True
+2015-09,Persistence,forward,station,Gucheng,26.85299187527448,36.482697713045084,30,1,True
+2015-09,Persistence,forward,station,Huairou,24.45916776460255,34.78639700228693,30,1,True
+2015-09,Persistence,forward,station,Nongzhanguan,35.1489744893635,46.11418241846569,27,1,True
+2015-09,Persistence,forward,station,Shunyi,27.349912165129556,37.874983993832416,30,1,True
+2015-09,Persistence,forward,station,Tiantan,29.723393876654757,40.39308331371039,30,1,True
+2015-09,Persistence,forward,station,Wanliu,25.244922993048927,36.43268543151523,29,1,True
+2015-09,Persistence,forward,station,Wanshouxigong,33.46851449816217,45.697853502402346,29,1,True
+2015-09,Ridge,forward,station,Aotizhongxin,36.05712491822975,43.88129210623981,30,1,False
+2015-09,Ridge,forward,station,Changping,36.821218388749905,41.18548218490835,30,1,False
+2015-09,Ridge,forward,station,Dingling,34.78645131289571,39.210524320758694,30,1,False
+2015-09,Ridge,forward,station,Dongsi,35.90585568681448,44.83347037883085,30,1,False
+2015-09,Ridge,forward,station,Guanyuan,34.484663797327286,42.5558719043096,30,1,False
+2015-09,Ridge,forward,station,Gucheng,38.0083834097716,44.9527348503375,30,1,False
+2015-09,Ridge,forward,station,Huairou,32.49444110745773,37.13730555557068,30,1,False
+2015-09,Ridge,forward,station,Nongzhanguan,39.20256539073262,48.10578741358416,27,1,False
+2015-09,Ridge,forward,station,Shunyi,33.13779753210678,38.27708151198487,30,1,False
+2015-09,Ridge,forward,station,Tiantan,34.583711071878845,41.792867637551595,30,1,False
+2015-09,Ridge,forward,station,Wanliu,39.40295815940392,46.72965734836533,29,1,False
+2015-09,Ridge,forward,station,Wanshouxigong,36.164066278742915,45.719115872545046,29,1,False
+2015-09,Random Forest,forward,station,Aotizhongxin,28.585712649551297,35.76295711812073,30,1,False
+2015-09,Random Forest,forward,station,Changping,25.92332434768176,29.44376846728764,30,1,False
+2015-09,Random Forest,forward,station,Dingling,25.60336283796217,29.558872689293807,30,1,False
+2015-09,Random Forest,forward,station,Dongsi,29.42015177797088,36.292126323221645,30,1,False
+2015-09,Random Forest,forward,station,Guanyuan,26.30175736468227,33.630857149951865,30,1,False
+2015-09,Random Forest,forward,station,Gucheng,25.552273279356324,34.37451781244415,30,1,False
+2015-09,Random Forest,forward,station,Huairou,24.589794362962714,29.35066132610342,30,1,False
+2015-09,Random Forest,forward,station,Nongzhanguan,29.634800401428148,37.17595990682266,27,1,False
+2015-09,Random Forest,forward,station,Shunyi,26.160987502165078,32.78129667681771,30,1,False
+2015-09,Random Forest,forward,station,Tiantan,27.635924593356744,34.5002807356666,30,1,False
+2015-09,Random Forest,forward,station,Wanliu,25.708142071295434,33.67934133467243,29,1,False
+2015-09,Random Forest,forward,station,Wanshouxigong,30.302273746256194,38.133016216810155,29,1,False
+2015-09,XGBoost,forward,station,Aotizhongxin,33.20389998015448,39.401075636540895,30,1,False
+2015-09,XGBoost,forward,station,Changping,30.037235002525474,32.94521475626149,30,1,False
+2015-09,XGBoost,forward,station,Dingling,30.047322900217925,33.98748399370484,30,1,False
+2015-09,XGBoost,forward,station,Dongsi,34.746253980603925,40.789035858514104,30,1,False
+2015-09,XGBoost,forward,station,Guanyuan,32.146177900295065,38.288138429113495,30,1,False
+2015-09,XGBoost,forward,station,Gucheng,29.447027469334007,36.644679701854436,30,1,False
+2015-09,XGBoost,forward,station,Huairou,27.207220780310212,31.251945218002103,30,1,False
+2015-09,XGBoost,forward,station,Nongzhanguan,36.72486986230375,43.219126736137866,27,1,False
+2015-09,XGBoost,forward,station,Shunyi,31.51032265783351,37.163007876151774,30,1,False
+2015-09,XGBoost,forward,station,Tiantan,32.797189062680836,38.53711720455398,30,1,False
+2015-09,XGBoost,forward,station,Wanliu,28.46419193520333,35.66465185423484,29,1,False
+2015-09,XGBoost,forward,station,Wanshouxigong,35.04317599256088,41.5789323866862,29,1,False
+2015-12,Persistence,validation,station,Aotizhongxin,42.02037915385741,64.69568302282639,90,1,True
+2015-12,Persistence,validation,station,Changping,28.80277065347783,43.91294437213201,83,1,True
+2015-12,Persistence,validation,station,Dingling,31.435814289230436,51.576252765234386,91,1,True
+2015-12,Persistence,validation,station,Dongsi,42.19984389316688,67.40149150743504,91,1,True
+2015-12,Persistence,validation,station,Guanyuan,40.04754122688905,63.61862855043584,91,1,True
+2015-12,Persistence,validation,station,Gucheng,37.732466088753135,61.047661432740334,88,1,True
+2015-12,Persistence,validation,station,Huairou,33.13896574440053,53.38560188067024,90,1,True
+2015-12,Persistence,validation,station,Nongzhanguan,46.22654426735442,70.64048506312206,83,1,True
+2015-12,Persistence,validation,station,Shunyi,39.76492379528503,62.50875424955631,91,1,True
+2015-12,Persistence,validation,station,Tiantan,39.68843561545425,62.008455702187184,91,1,True
+2015-12,Persistence,validation,station,Wanliu,37.73894380330628,60.27409252033313,89,1,True
+2015-12,Persistence,validation,station,Wanshouxigong,42.149260531470674,66.41775265283802,90,1,True
+2015-12,Ridge,validation,station,Aotizhongxin,54.611980757637774,68.56349386543393,90,1,False
+2015-12,Ridge,validation,station,Changping,40.019527288577436,47.5097863111011,83,1,False
+2015-12,Ridge,validation,station,Dingling,42.508539935629784,52.06979302797823,91,1,False
+2015-12,Ridge,validation,station,Dongsi,56.0069297596077,71.99290441097838,91,1,False
+2015-12,Ridge,validation,station,Guanyuan,54.244190176895,67.91626787251887,91,1,False
+2015-12,Ridge,validation,station,Gucheng,52.14222739071952,64.75128892514026,88,1,False
+2015-12,Ridge,validation,station,Huairou,43.309844217954634,51.80452698982145,90,1,False
+2015-12,Ridge,validation,station,Nongzhanguan,57.96408287687675,74.74305156150221,83,1,False
+2015-12,Ridge,validation,station,Shunyi,54.855260241610274,66.68240382956225,91,1,False
+2015-12,Ridge,validation,station,Tiantan,53.00362937403925,67.92895389396837,91,1,False
+2015-12,Ridge,validation,station,Wanliu,55.02502652953601,66.61222094326827,89,1,False
+2015-12,Ridge,validation,station,Wanshouxigong,54.97817180368003,71.54184968978772,90,1,False
+2015-12,Random Forest,validation,station,Aotizhongxin,43.1236452344173,59.161834383284905,90,1,False
+2015-12,Random Forest,validation,station,Changping,28.20523052508108,34.78071007712169,83,1,False
+2015-12,Random Forest,validation,station,Dingling,31.12693725496967,40.93056988098546,91,1,False
+2015-12,Random Forest,validation,station,Dongsi,44.637064899018064,64.81510890373231,91,1,False
+2015-12,Random Forest,validation,station,Guanyuan,40.712038104014425,57.05560026131531,91,1,False
+2015-12,Random Forest,validation,station,Gucheng,38.766259309838254,56.477708391925624,88,1,False
+2015-12,Random Forest,validation,station,Huairou,33.48482538074304,44.03025403568456,90,1,False
+2015-12,Random Forest,validation,station,Nongzhanguan,44.024185964718065,63.92034773035574,83,1,False
+2015-12,Random Forest,validation,station,Shunyi,40.18444046284215,54.79783287214114,91,1,False
+2015-12,Random Forest,validation,station,Tiantan,40.91656298714805,58.95670636630896,91,1,False
+2015-12,Random Forest,validation,station,Wanliu,37.05541957834278,50.03133916583928,89,1,False
+2015-12,Random Forest,validation,station,Wanshouxigong,43.85346314905873,63.28226649838804,90,1,False
+2015-12,XGBoost,validation,station,Aotizhongxin,46.971026857214554,61.91461184572308,90,1,False
+2015-12,XGBoost,validation,station,Changping,30.896183085032618,36.74510444033779,83,1,False
+2015-12,XGBoost,validation,station,Dingling,33.63357923087903,40.77021623286931,91,1,False
+2015-12,XGBoost,validation,station,Dongsi,48.19667939359506,67.12143287953543,91,1,False
+2015-12,XGBoost,validation,station,Guanyuan,44.78831989925271,60.9162649289935,91,1,False
+2015-12,XGBoost,validation,station,Gucheng,40.46289186473092,56.389352103448054,88,1,False
+2015-12,XGBoost,validation,station,Huairou,35.683551582477676,44.04005658619443,90,1,False
+2015-12,XGBoost,validation,station,Nongzhanguan,48.579447281455344,67.59237451748926,83,1,False
+2015-12,XGBoost,validation,station,Shunyi,42.20299168147161,56.037807413933216,91,1,False
+2015-12,XGBoost,validation,station,Tiantan,43.749454328862015,60.26246576926305,91,1,False
+2015-12,XGBoost,validation,station,Wanliu,40.521055992025765,53.1427894453665,89,1,False
+2015-12,XGBoost,validation,station,Wanshouxigong,47.470442031312935,66.71845399201537,90,1,False
+2015-12,Persistence,forward,station,Aotizhongxin,106.8245417509092,154.60813774952953,31,1,True
+2015-12,Persistence,forward,station,Changping,76.49216144615865,112.70477461052015,31,1,True
+2015-12,Persistence,forward,station,Dingling,90.20658008658008,137.69218577998785,30,1,True
+2015-12,Persistence,forward,station,Dongsi,110.95746510385361,164.79378343110642,31,1,True
+2015-12,Persistence,forward,station,Guanyuan,103.29532173063029,154.8250524722422,31,1,True
+2015-12,Persistence,forward,station,Gucheng,113.0182062561095,161.3599759245489,31,1,True
+2015-12,Persistence,forward,station,Huairou,85.3877775450356,125.39900654510991,31,1,True
+2015-12,Persistence,forward,station,Nongzhanguan,109.72646976679235,156.586969277845,31,1,True
+2015-12,Persistence,forward,station,Shunyi,93.13092505904568,135.5196119305786,31,1,True
+2015-12,Persistence,forward,station,Tiantan,99.27283352458667,141.89266576891717,31,1,True
+2015-12,Persistence,forward,station,Wanliu,98.90436042452171,145.01714933201228,31,1,True
+2015-12,Persistence,forward,station,Wanshouxigong,101.42567920585164,146.2366088523964,29,1,True
+2015-12,Ridge,forward,station,Aotizhongxin,99.37279098150204,142.16401927937002,31,1,False
+2015-12,Ridge,forward,station,Changping,77.21041497493157,104.32398541552928,31,1,False
+2015-12,Ridge,forward,station,Dingling,87.06335644629134,119.3898184960955,30,1,False
+2015-12,Ridge,forward,station,Dongsi,108.42493613221464,152.15621291561828,31,1,False
+2015-12,Ridge,forward,station,Guanyuan,102.74393697370978,144.72847859009286,31,1,False
+2015-12,Ridge,forward,station,Gucheng,117.91194242152824,157.61332387915485,31,1,False
+2015-12,Ridge,forward,station,Huairou,82.37034783342814,117.02117507928249,31,1,False
+2015-12,Ridge,forward,station,Nongzhanguan,104.22766464681321,144.04097067552772,31,1,False
+2015-12,Ridge,forward,station,Shunyi,96.56967027092517,129.28830854459622,31,1,False
+2015-12,Ridge,forward,station,Tiantan,105.16608324570265,136.60871347907815,31,1,False
+2015-12,Ridge,forward,station,Wanliu,99.78360113510843,137.8176459257129,31,1,False
+2015-12,Ridge,forward,station,Wanshouxigong,113.54963616628964,143.41963083414836,29,1,False
+2015-12,Random Forest,forward,station,Aotizhongxin,93.58811051862372,132.44430833798478,31,1,False
+2015-12,Random Forest,forward,station,Changping,68.65256383878855,96.11759622794004,31,1,False
+2015-12,Random Forest,forward,station,Dingling,75.07504585594909,113.23314428671951,30,1,False
+2015-12,Random Forest,forward,station,Dongsi,100.16949366898912,143.30533522705758,31,1,False
+2015-12,Random Forest,forward,station,Guanyuan,97.31739057845786,137.78703098842212,31,1,False
+2015-12,Random Forest,forward,station,Gucheng,105.24270741901007,144.56221365718136,31,1,False
+2015-12,Random Forest,forward,station,Huairou,80.44287087133914,119.61975221505293,31,1,False
+2015-12,Random Forest,forward,station,Nongzhanguan,95.71141120483908,135.88964583086536,31,1,False
+2015-12,Random Forest,forward,station,Shunyi,90.82432113007383,121.60659413368133,31,1,False
+2015-12,Random Forest,forward,station,Tiantan,88.49993461104242,120.44169489281728,31,1,False
+2015-12,Random Forest,forward,station,Wanliu,91.64999457826536,126.33049153415709,31,1,False
+2015-12,Random Forest,forward,station,Wanshouxigong,98.31881936413428,133.37232489120126,29,1,False
+2015-12,XGBoost,forward,station,Aotizhongxin,92.90911803031855,137.82437943095542,31,1,False
+2015-12,XGBoost,forward,station,Changping,69.11885325063403,98.40743444062046,31,1,False
+2015-12,XGBoost,forward,station,Dingling,74.77289438715573,112.85486512936865,30,1,False
+2015-12,XGBoost,forward,station,Dongsi,99.19500324392195,149.78702184047964,31,1,False
+2015-12,XGBoost,forward,station,Guanyuan,96.48072600467606,142.19643882777183,31,1,False
+2015-12,XGBoost,forward,station,Gucheng,109.0050704591592,153.17239869284796,31,1,False
+2015-12,XGBoost,forward,station,Huairou,79.69967116125578,119.20845495499063,31,1,False
+2015-12,XGBoost,forward,station,Nongzhanguan,96.28217134714092,142.04184315483715,31,1,False
+2015-12,XGBoost,forward,station,Shunyi,90.83615050680889,120.2993760076792,31,1,False
+2015-12,XGBoost,forward,station,Tiantan,92.73739350044225,129.7596254135132,31,1,False
+2015-12,XGBoost,forward,station,Wanliu,88.94697731919587,128.6291496590835,31,1,False
+2015-12,XGBoost,forward,station,Wanshouxigong,101.84574845196595,141.71046279440407,29,1,False
+2015-06,Persistence,validation,all_stations,,34.76904413603949,47.409706328372685,1084,12,False
+2015-06,Ridge,validation,all_stations,,32.30971615163806,40.94346684261344,1084,12,False
+2015-06,Random Forest,validation,all_stations,,31.950655867809896,41.68911900950632,1084,12,False
+2015-06,XGBoost,validation,all_stations,,31.013038547013238,39.92288344926149,1084,12,True
+2015-06,Persistence,forward,all_stations,,31.902144073616146,42.98140144741739,353,12,False
+2015-06,Ridge,forward,all_stations,,31.798207222510655,40.79309915401591,353,12,False
+2015-06,Random Forest,forward,all_stations,,32.85152797827164,40.86928713563841,353,12,False
+2015-06,XGBoost,forward,all_stations,,32.52910647975798,39.745804675717814,353,12,True
+2015-09,Persistence,validation,all_stations,,26.103886726893677,35.363532130969325,1089,12,True
+2015-09,Ridge,validation,all_stations,,31.01681963721958,37.749891376237336,1089,12,False
+2015-09,Random Forest,validation,all_stations,,28.721424583440783,36.00117425251005,1089,12,False
+2015-09,XGBoost,validation,all_stations,,28.760379466175696,34.765235453517,1089,12,False
+2015-09,Persistence,forward,all_stations,,28.570803882815625,39.52325615152611,355,12,True
+2015-09,Ridge,forward,all_stations,,35.920769754509294,42.865099257082214,355,12,False
+2015-09,Random Forest,forward,all_stations,,27.118208744555755,33.72363797976773,355,12,False
+2015-09,XGBoost,forward,all_stations,,31.781240627001946,37.45586747097966,355,12,False
+2015-12,Persistence,validation,all_stations,,38.41215742188716,60.62398364329258,1068,12,True
+2015-12,Ridge,validation,all_stations,,51.555784196063684,64.34304511008843,1068,12,False
+2015-12,Random Forest,validation,all_stations,,38.84083940418264,54.02002321392359,1068,12,False
+2015-12,XGBoost,validation,all_stations,,41.92963526902585,55.97091084626408,1068,12,False
+2015-12,Persistence,forward,all_stations,,99.05352682500624,144.71966013956617,369,12,True
+2015-12,Ridge,forward,all_stations,,99.53286510237041,135.7143569261839,369,12,False
+2015-12,Random Forest,forward,all_stations,,90.45772196995937,127.05917768525671,369,12,False
+2015-12,XGBoost,forward,all_stations,,90.98581480522294,131.32428752887932,369,12,False
