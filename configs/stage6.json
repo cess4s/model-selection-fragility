@@ -1,0 +1,48 @@
+{
+  "selection_months": ["2015-06", "2015-09", "2015-12"],
+  "debug_month": "2015-06",
+  "seed": 42,
+  "dates": {
+    "split_column": "target_date",
+    "interval": "start_inclusive_end_exclusive",
+    "target_offset_days": 1,
+    "min_target_pm25_hours": 18,
+    "first_feature_date": "2013-03-28",
+    "training_months": 12,
+    "validation_months": 3,
+    "refit_months": 12
+  },
+  "features": {
+    "history_days": 7,
+    "history_interval": "d-6..d",
+    "pm25_lags_days": [0, 1, 2, 3, 4, 5, 6],
+    "pm25_summaries": ["mean", "std"],
+    "meteorology": [
+      {"column": "temp_mean", "hours": "temp_hours", "unit": "°C"},
+      {"column": "pres_mean", "hours": "pres_hours", "unit": "hPa"},
+      {"column": "dewp_mean", "hours": "dewp_hours", "unit": "°C"},
+      {"column": "rain_sum", "hours": "rain_hours", "unit": "mm"},
+      {"column": "wspm_mean", "hours": "wspm_hours", "unit": "m/s"},
+      {"column": "wd_sin", "hours": "wd_hours", "unit": "unitless"},
+      {"column": "wd_cos", "hours": "wd_hours", "unit": "unitless"}
+    ],
+    "meteorology_summary": "mean",
+    "wind_direction_order": ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"],
+    "calendar": ["month", "day_of_week"],
+    "categorical": ["station", "month", "day_of_week"],
+    "missing_inputs": "station_forward_fill_then_training_median",
+    "missing_indicators": ["missing_d", "coverage_7d", "days_since_observed"]
+  },
+  "models": {
+    "Persistence": {"fallback": "last_valid_station_pm25_then_training_median_of_observed_pm25"},
+    "Ridge": {"alpha": 1.0, "solver": "svd"},
+    "Random Forest": {"n_estimators": 100, "max_depth": 10, "min_samples_leaf": 5, "n_jobs": 1},
+    "XGBoost": {"n_estimators": 100, "max_depth": 4, "learning_rate": 0.05, "subsample": 1.0, "colsample_bytree": 1.0, "objective": "reg:squarederror", "tree_method": "hist", "device": "cpu", "n_jobs": 1}
+  },
+  "selection": {
+    "metric": "validation_station_macro_mae",
+    "tie_atol": 1e-9,
+    "tie_order": ["Persistence", "Ridge", "Random Forest", "XGBoost"]
+  },
+  "reproducibility": {"rtol": 1e-9, "atol": 1e-9}
+}
