@@ -945,16 +945,91 @@ def update_progress_docx(docx_path: Path) -> None:
 
     original_bytes = docx_path.read_bytes()
     doc = docx.Document(io.BytesIO(original_bytes))
+    summary_path = ROOT / 'reports/stage5/summary.json'
+    summary = json.loads(summary_path.read_text(encoding='utf-8'))
+    missingness_df = pd.read_csv(
+        ROOT / 'reports/stage5/missingness_summary.csv'
+    )
+    distributions_df = pd.read_csv(
+        ROOT / 'reports/stage5/feature_distributions.csv'
+    )
 
-    # 5.1 Veri Profil Tablosu (Table 36)
-    t51 = doc.tables[36]
+    rain_rows = distributions_df[
+        (distributions_df['variable'] == 'RAIN')
+        & (distributions_df['level'] == 'hourly_raw')
+    ]
+
+    if len(rain_rows) != 1:
+        raise ValueError("Saatlik RAIN istatistikleri bulunamadı veya tekrarlı")
+
+    rain_row = rain_rows.iloc[0]
+    missing_by_column = missingness_df.set_index('column')
+
+    def tr_int(value: int) -> str:
+        return f'{value:,}'.replace(',', '.')
+    def tr_float(value: float) -> str:
+        return f'{value:.2f}'.replace('.', ',')
+    def missing_detail(name: str) -> str:
+        row = missing_by_column.loc[name]
+        missing_count = int(row['hourly_missing'])
+        missing_pct = float(row['hourly_missing_pct'])
+
+        return (
+            f"{name} %{tr_float(missing_pct)} "
+            f"({tr_int(missing_count)})"
+        )
+
+    # 5.1 Veri Profil Tablosu
+    matching_tables = []
+
+    for table in doc.tables:
+        if not table.rows or len(table.columns) != 2:
+            continue
+
+        headers = [cell.text.strip() for cell in table.rows[0].cells]
+
+        labels = {
+            row.cells[0].text.strip()
+            for row in table.rows[1:]
+        }
+
+        if (
+            headers == ['Özellik', 'Değer / gözlem']
+            and {'Örnek sayısı', 'Feature sayısı',
+                 'Target adı ve anlamı'}.issubset(labels)
+        ):
+            matching_tables.append(table)
+
+    if len(matching_tables) != 1:
+        raise ValueError(
+            f"Aşama 5.1 profil tablosu bulunamadı veya birden fazla "
+            f"eşleşme var: {len(matching_tables)}"
+        )
+
+    t51 = matching_tables[0]
+    outages = summary['missingness_highlights']['max_consecutive_pm25_missing_hours']
+    met_missing = ", ".join(
+        missing_detail(name)
+        for name in ("WSPM", "RAIN", "PRES", "TEMP", "DEWP", "wd")
+    )
+
+    pollutant_missing = ", ".join(
+        missing_detail(name)
+        for name in ("PM10", "SO2", "NO2", "O3", "CO")
+    )
+    anomalies = summary['physical_and_sensor_anomalies']
     profile_values = {
         'Örnek sayısı': (
-            'Ham veri: 420.768 saatlik kayıt (12 istasyon × 35.064 saat, 01.03.2013–28.02.2017). '
-            'Günlük tablo: 17.532 istasyon-günü; <18 geçerli saatli 368 gün (%2,10) elendiğinde '
-            '17.152 geçerli ertesi gün hedefi (data/processed/daily_targets.csv). '
-            '28 günlük ortak ısınma + nedensel geçmiş doldurma sonrasında tüm 7/14/28 günlük kurulumlar için '
-            'ortak değerlendirme örneklemi: 16.831 istasyon-günü.'
+            f"Ham veri: {tr_int(summary['raw_shape'][0])} saatlik kayıt "
+            f"({summary['station_count']} istasyon). "
+            f"Günlük tablo: {tr_int(summary['station_days_total'])} "
+            f"istasyon-günü. "
+            f"18 saat koşulunu karşılamayan "
+            f"{tr_int(summary['days_below_18_hours'])} gün. "
+            f"Geçerli ertesi gün hedefi: "
+            f"{tr_int(summary['usable_next_day_targets'])}. "
+            "Nihai ortak modelleme örneklemi henüz bu aşamada "
+            "doğrulanmamıştır."
         ),
         'Feature sayısı': (
             'Ham tabloda 18 kolon: satır kimliği (No), 4 takvim/saat alanı (year, month, day, hour), '
@@ -968,27 +1043,77 @@ def update_progress_docx(docx_path: Path) -> None:
             'd+1 gününün (>=18 geçerli saat şartını sağlayan) günlük ortalama PM2.5 konsantrasyonu (µg/m³, sürekli regresyon hedefi).'
         ),
         'Sınıf dağılımı / target dağılımı': (
-            'Sağa çarpık sürekli dağılım (n=17.152): ortalama 79,60 µg/m³, std 68,84, medyan 60,44, IQR 77,30 '
-            '(p25=30,12; p75=107,43), p05=11,04, p95=224,04, p99=319,56, min 3,00, maks 567,42 µg/m³; '
-            'çarpıklık 1,85 (log1p dönüşümünde -0,26). Örnek bölmede eğitim ort. 79,41 (std 67,48), '
-            'yaz doğrulama ort. 57,22 (std 33,42, maks 156,18), sonbahar/kış test ort. 92,31 (std 85,96, maks 498,58) µg/m³.'
+            f"Sağa çarpık sürekli dağılım "
+            f"(n={tr_int(summary['usable_next_day_targets'])}): "
+            f"ortalama {tr_float(summary['target_distribution']['mean'])}, "
+            f"std {tr_float(summary['target_distribution']['std'])}, "
+            f"medyan {tr_float(summary['target_distribution']['median'])}, "
+            f"IQR {tr_float(summary['target_distribution']['iqr'])}, "
+            f"p05 {tr_float(summary['target_distribution']['p05'])}, "
+            f"p95 {tr_float(summary['target_distribution']['p95'])}, "
+            f"p99 {tr_float(summary['target_distribution']['p99'])}, "
+            f"maksimum {tr_float(summary['target_distribution']['max'])} "
+            "µg/m³. "
+            f"Çarpıklık: "
+            f"{tr_float(summary['target_distribution']['skewness'])}; "
+            f"log1p sonrası: "
+            f"{tr_float(summary['target_distribution']['log1p_skewness'])}. "
+            f"Eğitim ortalaması: "
+            f"{tr_float(summary['split_target_summary']['train']['mean'])}, "
+            f"doğrulama ortalaması: "
+            f"{tr_float(summary['split_target_summary']['validation']['mean'])}, "
+            f"test ortalaması: "
+            f"{tr_float(summary['split_target_summary']['test']['mean'])} "
+            "µg/m³."
         ),
         'Eksik değer oranı': (
-            'Saatlik hücrelerde toplam 74.027 eksik: PM2.5 %2,08 (8.739 saat); meteorolojide WSPM %0,08 (318), '
-            'RAIN/PRES/TEMP/DEWP %0,09–0,10 (390–403), wd %0,43 (1.822); kapsam dışı kirleticilerde PM10 %1,53 (6.449), '
-            'SO2 %2,14 (9.021), NO2 %2,88 (12.116), O3 %3,16 (13.277), CO %4,92 (20.701). '
-            '6 kirleticinin tamamı 4.969 saatte, 5 sayısal meteoroloji alanı 309 saatte eşzamanlı eksiktir. '
-            'En uzun kesintisiz PM2.5 kopukluğu Aotizhongxin’de 343 saat (~14,3 gün), Huairou’da 208 saat, Shunyi’de 197 saattir.'
+            f"Saatlik hücrelerde toplam "
+            f"{tr_int(summary['missingness_highlights']['total_hourly_missing_cells'])} eksik: "
+            f"PM2.5 %{tr_float(summary['missingness_highlights']['pm25_hourly_missing_pct'])} "
+            f"({tr_int(summary['missingness_highlights']['pm25_hourly_missing'])} saat); "
+            f"meteorolojide {met_missing}; "
+            f"kapsam dışı kirleticilerde {pollutant_missing}. "
+            f"6 kirleticinin tamamı "
+            f"{tr_int(summary['missingness_highlights']['all_6_pollutants_simultaneously_missing_hours'])} "
+            f"saatte, 5 sayısal meteoroloji alanı "
+            f"{tr_int(summary['missingness_highlights']['all_5_numeric_met_simultaneously_missing_hours'])} "
+            "saatte eşzamanlı eksiktir. "
+            f"En uzun kesintisiz PM2.5 kopukluğu Aotizhongxin’de "
+            f"{tr_int(outages['Aotizhongxin'])} saat, Huairou’da "
+            f"{tr_int(outages['Huairou'])} saat, Shunyi’de "
+            f"{tr_int(outages['Shunyi'])} saattir."
+
         ),
         'Tekrarlı kayıt': (
-            '0 tekrarlı (station, timestamp) anahtarı ve 0 eksik takvim saati. '
-            '12 istasyonun tamamı 35.064 saatlik eksiksiz zaman ızgarasına sahiptir (reports/stage4/summary.json).'
+            f"{tr_int(summary['data_checks']['duplicate_station_hours'])} "
+            "tekrarlı (station, timestamp) anahtarı ve "
+            f"{tr_int(summary['data_checks']['missing_timestamps_total'])} "
+            "eksik takvim saati. "
+            f"{summary['station_count']} istasyonun tamamı "
+            f"{tr_int(summary['raw_shape'][0] // summary['station_count'])} "
+            "saatlik eksiksiz zaman ızgarasına sahiptir "
+            "(reports/stage4/summary.json)."
         ),
         'Aykırı değer ihtimali': (
-            'Yüksek: kışın gerçek ağır sis/kirlilik ataklarında saatlik PM2.5 953 saatte >=500 µg/m³ (maks 999 µg/m³: 1 saat; '
-            'PM10=999: 3 saat; CO=10.000: 56 saat sensör tavanı). Saatlik ortak gözlemlerin %5,18’inde (21.312 saat; '
-            '14.429 saatte >10 µg/m³ farkla) fiziksel olarak ters PM2.5 > PM10 ölçüm gürültüsü vardır; DEWP > TEMP 0 saattir. '
-            'RAIN saatlerin %96,07’sinde sıfırdır (çarpıklık 30,04, maks 72,5 mm/saat).'
+            f"Saatlik PM2.5 değeri "
+            f"{tr_int(anomalies['hourly_pm25_ge_500'])} saatte "
+            "500 µg/m³ veya üzerindedir. "
+            f"PM2.5=999: {tr_int(anomalies['hourly_pm25_eq_999'])} saat; "
+            f"PM10=999: {tr_int(anomalies['hourly_pm10_eq_999'])} saat; "
+            f"CO=10.000: {tr_int(anomalies['hourly_co_eq_10000'])} saat. "
+            f"PM2.5 > PM10 gözlemleri: "
+            f"{tr_int(anomalies['hourly_pm25_gt_pm10_count'])} saat "
+            f"(%{tr_float(anomalies['hourly_pm25_gt_pm10_pct'])}). "
+            f"10 µg/m³ üzerindeki farklar: "
+            f"{tr_int(anomalies['hourly_pm25_gt_pm10_by_10ug_count'])} saat. "
+            f"DEWP > TEMP: "
+            f"{tr_int(anomalies['hourly_dewp_gt_temp_count'])} saat. "
+            f"RAIN sıfır oranı: "
+            f"%{tr_float(anomalies['hourly_rain_zero_pct'])}. "
+            f"Yağış çarpıklığı "
+            f"{tr_float(float(rain_row['skewness']))}; "
+            f"maksimum "
+            f"{str(float(rain_row['max'])).replace('.', ',')} mm/saat."
         ),
         'Dengesizlik var mı?': (
             'Sınıflandırma dengesizliği yoktur; ancak regresyon hedefinde güçlü sağ kuyruk, belirgin mevsimsel rejim kayması '
@@ -1003,7 +1128,10 @@ def update_progress_docx(docx_path: Path) -> None:
         ),
         'Veri ön işleme ihtiyacı': (
             '1) <18 saatlik günlük hedeflerin (368 gün) elenmesi ve doldurulmaması. '
-            '2) İlk 28 günün (01–28.03.2013) tüm kurulumlarda ortak ısınma olarak ayrılması. '
+            '2) 28 günlük pencere için ilk 27 özellik günü '
+            '(01–27.03.2013) ısınma nedeniyle hariç tutulur; '
+            'ilk değerlendirilen özellik günü 28.03.2013, '
+            'ilk hedef günü 29.03.2013 olur. '
             '3) Girdi eksikleri için yalnızca geçmişe dayalı (nedensel) doldurma, pencere içi geçerli gün oranı/eksiklik bayrağı '
             've yalnız ilgili eğitim penceresinde öğrenilen medyan/ölçekleme (Ridge için StandardScaler). '
             '4) Takvim (ay döngüsü), rüzgâr yönü/hızı ve istasyon kimliği kodlaması.'
@@ -1014,8 +1142,29 @@ def update_progress_docx(docx_path: Path) -> None:
         if key in profile_values:
             set_cell_text(row.cells[1], profile_values[key])
 
-    # 5.2 Zorunlu EDA Çıktıları - Figür / Tablo listesi (Table 37)
-    t52 = doc.tables[37]
+        # 5.2 Zorunlu EDA Çıktıları
+    matching_tables = []
+
+    for table in doc.tables:
+        if len(table.columns) != 3 or len(table.rows) != 6:
+            continue
+
+        headers = [cell.text.strip() for cell in table.rows[0].cells]
+
+        if headers == [
+            'Figür / tablo',
+            'Ne gösteriyor?',
+            'Modelleme kararına etkisi'
+        ]:
+            matching_tables.append(table)
+
+    if len(matching_tables) != 1:
+        raise ValueError(
+            f"Aşama 5.2 EDA tablosu bulunamadı veya birden fazla "
+            f"eşleşme var: {len(matching_tables)}"
+        )
+
+    t52 = matching_tables[0]
     fig_rows = [
         (
             'reports/stage5/fig1_target_distribution_and_splits.png; '
@@ -1035,9 +1184,17 @@ def update_progress_docx(docx_path: Path) -> None:
             'Saatlik eksikler (PM2.5 %2,08; meteoroloji %0,08–0,43; kapsam dışı kirleticiler %1,53–4,92; 4.969 saatte 6 kirletici '
             'eşzamanlı eksik), istasyon bazlı <18 saat elenen 368 gün (en uzun kesinti Aotizhongxin 343 saat, Huairou 208 saat) '
             've eksiksiz pencere şartında 7/14/28 gün örneklem kaybı (15.548 / 14.428 / 12.504 satır; 3.044 satır fark).',
-            '<18 saatlik hedefler doldurulmayacak. 7/14/28 günlük kurulumların farklı satırlarda sınanıp F(t) ölçüsünü '
-            'örneklem farkıyla bozmasını önlemek için ilk 28 gün ortak ısınma ayrılacak; nedensel geçmiş doldurma ve '
-            'eksiklik bayraklarıyla tüm kurulumlar aynı 16.831 satırda puanlanacak.',
+            '<18 saat koşulunu karşılamayan hedefler doldurulmayacak. '
+            '28 günlük pencere için ilk 27 özellik günü '
+            '(01–27.03.2013) ısınma nedeniyle hariç tutulur. '
+            f"Mevcut EDA teşhisinde "
+            f"{tr_int(summary['window_coverage_audit']['unified_common_sample_after_28d_warmup'])} "
+            'istasyon-gününde geçerli hedef ve geçmişten ileri '
+            'taşınmış PM2.5 değeri bulunmaktadır. '
+            'Ancak bu sayı bütün meteoroloji girdilerinin eksiksiz '
+            'olduğunu veya nihai ortak modelleme örnekleminin '
+            'kesinleştiğini göstermez. '
+            'Modelleme örneklemi ayrıca doğrulanmalıdır.',
         ),
         (
             'reports/stage5/fig3_seasonality_and_station_regimes.png; '
@@ -1076,8 +1233,25 @@ def update_progress_docx(docx_path: Path) -> None:
         set_cell_text(t52.rows[r_idx].cells[1], col1)
         set_cell_text(t52.rows[r_idx].cells[2], col2)
 
-    # EDA sonucunda alınan kararlar kutusu (Table 38)
-    t53 = doc.tables[38]
+    # 5.3 EDA sonucunda alınan kararlar
+    matching_tables = []
+
+    for table in doc.tables:
+        if len(table.rows) != 1 or len(table.columns) != 1:
+            continue
+
+        content = table.cell(0, 0).text.strip()
+
+        if content.startswith('EDA sonucunda alınan kararlar'):
+            matching_tables.append(table)
+
+    if len(matching_tables) != 1:
+        raise ValueError(
+            f"Aşama 5.3 kararlar kutusu bulunamadı veya "
+            f"birden fazla eşleşme var: {len(matching_tables)}"
+        )
+
+    t53 = matching_tables[0]
     p_box = t53.rows[0].cells[0].paragraphs[0]
     for child in list(p_box._p):
         if child.tag != qn('w:pPr'):
@@ -1096,7 +1270,23 @@ def update_progress_docx(docx_path: Path) -> None:
     p_box._p.append(r_title)
 
     decisions = [
-        '• Ortak değerlendirme örneklemi ve 28 günlük ısınma: Eksiksiz pencere şartı arandığında 7, 14 ve 28 günlük kurulumların kullanılabilir hedef sayısı 15.548, 14.428 ve 12.504 satıra düşmektedir (3.044 satır fark). Kırılganlık ölçüsü F(t)’nin örneklem değişimiyle karışmaması için ilk 28 gün (01–28.03.2013) ortak ısınma ayrılacak ve nedensel geçmiş doldurma ile tüm kurulumlar aynı 16.831 istasyon-gününde değerlendirilecektir.',
+        (
+            '• Ortak değerlendirme örneklemi ve 28 günlük pencere: '
+            'Eksiksiz gözlenen PM2.5 pencereleri için 7, 14 ve 28 '
+            'günlük kullanılabilir satır sayıları sırasıyla '
+            f"{tr_int(summary['window_coverage_audit']['window_7d']['complete_observed_pm25_window_after_warmup'])}, "
+            f"{tr_int(summary['window_coverage_audit']['window_14d']['complete_observed_pm25_window_after_warmup'])} ve "
+            f"{tr_int(summary['window_coverage_audit']['window_28d']['complete_observed_pm25_window_after_warmup'])} "
+            'olarak hesaplanmıştır. '
+            'İlk 27 özellik günü ısınma nedeniyle dışlanır. '
+            f"Mevcut EDA teşhisinde "
+            f"{tr_int(summary['window_coverage_audit']['unified_common_sample_after_28d_warmup'])} "
+            'istasyon-gününde geçerli hedef ve geçmişten ileri '
+            'taşınmış PM2.5 değeri bulunmaktadır. '
+            'Bu sayı nihai modelleme örneklemi değildir. '
+            'Aşama 6 kapsamında ortak özellik matrisi ve '
+            'gerçek modelleme örneklemi ayrıca doğrulanmalıdır.'
+        ),
         '• Nedensel (causal) eksik veri işleme: Eksikler bloklu sensör kesintilerinden (Aotizhongxin 343 saat, Huairou 208 saat, Shunyi 197 saat) kaynaklandığından <18 saatlik günlük hedefler (368 gün) asla doldurulmayacak; girdi özetlerinde ileri-geri interpolasyon yapılmayacak, yalnızca <=d günü geçmişten ileriye doldurma, geçerli gün oranı/eksiklik bayrağı ve yalnız ilgili eğitim penceresinde öğrenilen medyan yedeklemesi kullanılacaktır.',
         '• Uç değerlerin korunması ve metrik seçimi: Kış aylarındaki yüksek PM2.5 değerleri (günlük maks 567,42 µg/m³) gerçek ağır sis/kirlilik rejimlerini yansıttığından hedef kırpılmayacaktır. Sağ kuyruk etkisini dengelemek için ana seçim metriği MAE (µg/m³), uç hataları izleyen yardımcı metrik RMSE olacaktır.',
         '• Mevsimsel rejim kayması ve mekânsal bağımlılık: Yaz doğrulama (ort. 57,22 µg/m³) ile sonbahar/kış test (ort. 92,31 µg/m³; 2015-12 ort. 149,17 µg/m³) arasındaki sert rejim farkı nedeniyle tek statik doğrulama yerine 15 aylık kayan seçim protokolü uygulanacak; istasyonlar arası yüksek korelasyon (ortalama Pearson r=0,951) nedeniyle MAE önce istasyon içinde sonra istasyonlar arasında eşit ağırlıkla özetlenecek ve belirsizlik analizinde zaman blokları korunacaktır.',
@@ -1115,8 +1305,51 @@ def update_progress_docx(docx_path: Path) -> None:
         r_body.append(t_el)
     p_box._p.append(r_body)
 
-    # Aşama 5 Kontrolü (Table 39)
-    t54 = doc.tables[39]
+
+    # Aşama 5 Kontrolü
+    headings = [
+        p for p in doc.paragraphs
+        if p.text.strip() == 'Aşama 5 Kontrolü'
+    ]
+
+    if len(headings) != 1:
+        raise ValueError(
+            'Aşama 5 Kontrolü başlığı bulunamadı veya tekrar ediyor'
+        )
+
+    table_element = headings[0]._p.getnext()
+    matches = [
+        table for table in doc.tables
+        if table._tbl is table_element
+    ]
+
+    if len(matches) != 1:
+        raise ValueError('Aşama 5 Kontrol tablosu bulunamadı')
+
+    t54 = matches[0]
+
+    expected_labels = {
+        'Durum',
+        'Teslim tarihi',
+        'Teslim edilen dosya/link',
+        'En önemli kanıt',
+        'Açık kalan karar',
+        'Öğretim elemanı notu',
+    }
+
+    if len(t54.columns) != 2 or len(t54.rows) != 7:
+        raise ValueError('Aşama 5 Kontrol tablosunun boyutu hatalı')
+
+    headers = [c.text.strip() for c in t54.rows[0].cells]
+    labels = [r.cells[0].text.strip() for r in t54.rows[1:]]
+
+    if (
+        headers != ['Alan', 'Doldurulacak bilgi']
+        or set(labels) != expected_labels
+        or len(labels) != len(expected_labels)
+    ):
+        raise ValueError('Aşama 5 Kontrol tablosunun alanları hatalı')
+
     control_values = {
         'Durum': '[x] Hazır — ham veri teşhisi, kapsam dışı yardımcı kirletici analizi, sızıntı/örneklem denetimi ve EDA çıktıları tamamlandı.',
         'Teslim tarihi': 'Güncelleme: 29.10.2026. Resmi teslim tarihi ders planına göre belirlenecek.',
