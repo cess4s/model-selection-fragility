@@ -1210,6 +1210,7 @@ def verify_targets_match(stage4_df: pd.DataFrame, daily: pd.DataFrame) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--download', action='store_true')
+    parser.add_argument('--update-docx', action='store_true')
     args = parser.parse_args()
 
     ensure_output_dirs(ROOT)
@@ -1389,7 +1390,12 @@ def main() -> None:
         ),
     }
     (REPORT / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
-    update_progress_docx(ROOT / 'reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx')
+
+    if args.update_docx:
+        update_progress_docx(
+            ROOT / 'reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx'
+        )
+
     print(json.dumps(summary, indent=2))
 
 
