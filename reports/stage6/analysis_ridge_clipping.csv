@@ -1,0 +1,4 @@
+selection_month,model,negative_prediction_count,n_predictions,raw_macro_mae,zero_clipped_macro_mae_post_hoc,clipping_label
+2015-06,Ridge,0,353,31.7982072225,31.7982072225,post hoc sensitivity; clipping was not part of the original pilot
+2015-09,Ridge,1,355,35.9207697545,35.9047314765,post hoc sensitivity; clipping was not part of the original pilot
+2015-12,Ridge,55,369,99.5328651024,93.4598981867,post hoc sensitivity; clipping was not part of the original pilot

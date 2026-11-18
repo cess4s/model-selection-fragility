@@ -1,0 +1,10 @@
+selection_month,minimum_valid_hours,validation_selected_model,selected_macro_mae,persistence_macro_mae,selected_minus_persistence,retrospective_forward_best_model,retrospective_forward_best_macro_mae,selected_minus_retrospective_best,comparison_scope,n_rows_per_model,n_stations
+2015-06,18,XGBoost,32.5291064798,31.9021440736,0.626962406142,Ridge,31.7982072225,0.730899257247,same station/target-date keys and y_true; best is retrospective,353,12
+2015-06,21,XGBoost,32.751724693,31.7943417526,0.957382940367,Ridge,31.6694144476,1.08231024536,same station/target-date keys and y_true; best is retrospective,344,12
+2015-06,24,XGBoost,33.5579184553,31.634397302,1.92352115322,Persistence,31.634397302,1.92352115322,same station/target-date keys and y_true; best is retrospective,302,12
+2015-09,18,Persistence,28.5708038828,28.5708038828,0,Random Forest,27.1182087446,1.45259513826,same station/target-date keys and y_true; best is retrospective,355,12
+2015-09,21,Persistence,28.4262033738,28.4262033738,0,Random Forest,26.8153559327,1.61084744108,same station/target-date keys and y_true; best is retrospective,346,12
+2015-09,24,Persistence,28.7529025561,28.7529025561,0,Random Forest,25.860928305,2.89197425119,same station/target-date keys and y_true; best is retrospective,281,12
+2015-12,18,Persistence,99.053526825,99.053526825,0,Random Forest,90.45772197,8.59580485505,same station/target-date keys and y_true; best is retrospective,369,12
+2015-12,21,Persistence,95.4670503333,95.4670503333,0,Random Forest,90.3759133046,5.09113702864,same station/target-date keys and y_true; best is retrospective,362,12
+2015-12,24,Persistence,88.682706733,88.682706733,0,Persistence,88.682706733,0,same station/target-date keys and y_true; best is retrospective,310,12

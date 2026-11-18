@@ -1,0 +1,13 @@
+selection_month,event_cutoff_q90,cutoff_method,refit_start_inclusive,refit_end_exclusive,refit_station_days,model,forward_station_days,observed_event_count,forecast_event_count,hits,misses,false_alarms,correct_negatives,probability_of_detection,false_alarm_ratio,observed_event_signed_bias
+2015-06,158.158333333,pooled valid refit station-days; linear quantile; inclusive event rule,2014-06-01,2015-06-01,4273,Persistence,353,10,10,0,10,10,333,0,1,-95.4
+2015-06,158.158333333,pooled valid refit station-days; linear quantile; inclusive event rule,2014-06-01,2015-06-01,4273,Random Forest,353,10,2,0,10,2,341,0,1,-102.981320939
+2015-06,158.158333333,pooled valid refit station-days; linear quantile; inclusive event rule,2014-06-01,2015-06-01,4273,Ridge,353,10,0,0,10,0,343,0,,-115.159450779
+2015-06,158.158333333,pooled valid refit station-days; linear quantile; inclusive event rule,2014-06-01,2015-06-01,4273,XGBoost,353,10,3,0,10,3,340,0,1,-105.866834259
+2015-09,150.7,pooled valid refit station-days; linear quantile; inclusive event rule,2014-09-01,2015-09-01,4287,Persistence,355,7,7,0,7,7,341,0,1,-27.534330462
+2015-09,150.7,pooled valid refit station-days; linear quantile; inclusive event rule,2014-09-01,2015-09-01,4287,Random Forest,355,7,0,0,7,0,348,0,,-67.2970728163
+2015-09,150.7,pooled valid refit station-days; linear quantile; inclusive event rule,2014-09-01,2015-09-01,4287,Ridge,355,7,0,0,7,0,348,0,,-58.836193532
+2015-09,150.7,pooled valid refit station-days; linear quantile; inclusive event rule,2014-09-01,2015-09-01,4287,XGBoost,355,7,0,0,7,0,348,0,,-63.9919518541
+2015-12,148.796140351,pooled valid refit station-days; linear quantile; inclusive event rule,2014-12-01,2015-12-01,4283,Persistence,369,157,168,101,56,67,145,0.643312101911,0.39880952381,-63.2049253963
+2015-12,148.796140351,pooled valid refit station-days; linear quantile; inclusive event rule,2014-12-01,2015-12-01,4283,Random Forest,369,157,92,59,98,33,179,0.375796178344,0.358695652174,-143.777569016
+2015-12,148.796140351,pooled valid refit station-days; linear quantile; inclusive event rule,2014-12-01,2015-12-01,4283,Ridge,369,157,66,44,113,22,190,0.28025477707,0.333333333333,-151.050052444
+2015-12,148.796140351,pooled valid refit station-days; linear quantile; inclusive event rule,2014-12-01,2015-12-01,4283,XGBoost,369,157,45,34,123,11,201,0.216560509554,0.244444444444,-158.26805815
