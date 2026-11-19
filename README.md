@@ -2,33 +2,57 @@
 
 Beijing hava kalitesi verisinde ertesi gün PM2.5 tahmini üzerinden model seçiminin analiz kararlarına duyarlılığını inceleyen ders projesi.
 
-## Aşama 4 çalıştırma
+## Kurulum ve raporlama (Aşama 4–5)
 
-Windows PowerShell ve Python 3.13:
+Komutları **proje kökünde** (`README.md` ile aynı dizinde) çalıştırın. Python 3.13 önerilir; bağımlılıklar `requirements.txt` içinde sabitlenmiştir. Aşama 4–5 için GPU gerekli değildir.
+
+### Windows / PowerShell
 
 ```powershell
 python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe src/stage4.py --download
-```
-
-İlk çalıştırma resmi UCI arşivini indirir. Sonraki çalıştırmalar mevcut arşivin SHA-256 değerini doğrular; ağ erişimi gerekmez:
-
-```powershell
-.\.venv\Scripts\python.exe src/stage4.py
-```
-
-Ortamı aktifleştirmek ve GPU kullanmak gerekmez. Aşama 4 ve Aşama 5 rastgele işlem içermez; sonraki modelleme deneylerinde seed ayrıca kaydedilecek. Paket sürümleri requirements.txt içinde sabittir.
-
-## Aşama 5 çalıştırma (Ham Veri Teşhisi ve EDA)
-
-Aşama 4 tamamlandıktan sonra (veya doğrudan `--download` ile) ham veri teşhisi, yardımcı kirletici analizi, örneklem/sızıntı denetimi, EDA tabloları ve figürlerini üretmek için:
-
-```powershell
 .\.venv\Scripts\python.exe src/stage5.py
+.\.venv\Scripts\python.exe src/stage5.py --update-docx
+.\.venv\Scripts\python.exe src/stage5.py --docx-only
 ```
 
-Bu komut `reports/stage5/` altındaki tüm CSV tablolarını, `summary.json` özetini ve 5 PNG figürü deterministik olarak üretir; ayrıca `reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx` belgesindeki **Aşama 5** tablolarını günceller.
+### Linux / macOS
+
+```sh
+python3.13 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python src/stage4.py --download
+.venv/bin/python src/stage5.py
+.venv/bin/python src/stage5.py --update-docx
+.venv/bin/python src/stage5.py --docx-only
+```
+
+macOS'ta Aşama 6 XGBoost için `libomp` gerekebilir; bu Aşama 4–5 raporlamasının ön koşulu değildir. `python3.13` bulunamazsa kurulu uyumlu Python sürümünün yürütülebilir dosyasını kullanın; sabit bağımlılıklar kurulamıyorsa sürüm uyumunu doğrulayın.
+
+### Üç işlemin ayrımı
+
+1. **Ham veri indirme ve günlük hedef tablosu:** `src/stage4.py --download`. UCI'nin resmi arşivi `data/raw/beijing.zip` olarak indirilir ve SHA-256 doğrulaması yapılır; `data/processed/daily_targets.csv`, `reports/stage4/` çıktıları üretilir. Sonraki çalıştırmalar için `--download` atlanabilir.
+2. **Yalnız analiz + tablolar + grafikler:** `src/stage5.py`. Aşama 4 hedefleriyle tutarlılık kontrolünden sonra `reports/stage5/` altında 6 CSV, `summary.json` ve 5 PNG güncellenir. **Word belgesi değiştirilmez.**
+3. **Analiz + isteğe bağlı Word güncelleme:** `src/stage5.py --update-docx`. Aynı Aşama 5 çıktıları yeniden üretilir; ardından yalnız `reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx` içindeki **Aşama 5** bölümleri doğrulanıp atomik olarak güncellenir. Word biçimi/alanları eksikse açık hata verilir; analiz çıktıları yine üretilmiş olur. Önce önemli Word dosyalarınızın yedeğini alın.
+
+Ham veri indirmeden **yalnız Word** güncellemek için `src/stage5.py --docx-only` komutunu kullanın; ön koşul, güvenilir ve güncel `reports/stage5` CSV/JSON dosyalarının mevcut olmasıdır. `--docx-only` ve `--update-docx` aynı anda kullanılamaz.
+
+Rapor metinleri `reports/stage5/summary.json`, `missingness_summary.csv`, `feature_distributions.csv` ve `monthly_regime_summary.csv` üzerinden beslenir. `reports/iyilestirme/furkan_teslim.md`, ayrıntılı grafik–tablo eşlemesini ve test sınırlarını içerir. Kaynak şablon `docs/` altında değişmeden korunur.
+
+### Testler
+
+```sh
+.venv/bin/python tests/test_daily_target_rules.py
+.venv/bin/python tests/test_data_checks.py
+.venv/bin/python tests/test_meteorology_rules.py
+.venv/bin/python tests/test_window_and_eda_rules.py
+.venv/bin/python tests/test_stage5_reporting.py
+```
+
+Windows'ta `.venv/bin/python` yerine `.\.venv\Scripts\python.exe` kullanın. Sentetik birim testleri ham veriyi indirmeden çalışır. Tam Aşama 4/5 yeniden üretim testi için resmi UCI arşivi, günlük hedef CSV ve bağımlılıklar gereklidir. ZIP paketinde ham veri yoksa önce `src/stage4.py --download` çalıştırılmalıdır.
 
 ## Aşama 6 çalıştırma (üç aylık baseline pilotu)
 
@@ -48,7 +72,7 @@ Ham arşiv ve üretilen CSV, boyutları ve yeniden üretilebilir olmaları neden
 - [Ham veri arşivini doğrudan indir](https://archive.ics.uci.edu/static/public/501/beijing%2Bmulti%2Bsite%2Bair%2Bquality%2Bdata.zip)
 - Üretilen dosyanın bilgisayarınızdaki yolu: `data/processed/daily_targets.csv`.
 - [Beklenen çıktı özeti (Aşama 4)](reports/stage4/summary.json): 17.152 satır; eğitim 13.956, doğrulama 1.080, test 2.116.
-- [Beklenen EDA özeti (Aşama 5)](reports/stage5/summary.json): dağılım, eksiklik, pencere kapsama (ortak 16.831 satır), istasyon korelasyonu ve anomali teşhisleri.
+- [Beklenen EDA özeti (Aşama 5)](reports/stage5/summary.json): dağılım, eksiklik, pencere kapsama (16.831 aday istasyon-günü; nihai modelleme örneklemi değil), istasyon korelasyonu ve anomali teşhisleri.
 - [Kaynak ve bütünlük kaydı](data/raw/manifest.json): arşivin SHA-256 değeri ve indirme bilgisi.
 
 Üretilen CSV için ayrıca bir çevrimiçi indirme bağlantısı yoktur; dosya bu komutlarla yerel olarak oluşturulur. Python'da okumak için repo kökünden, proje ortamında:
@@ -87,7 +111,7 @@ Yeniden çalıştırma `reports/stage4/` ve `reports/stage5/` çıktılarını g
 - `reports/stage5/fig1_target_distribution_and_splits.png`: hedef PM2.5 dağılımı, log1p dönüşümü ve bölme rejim farkı.
 - `reports/stage5/fig2_missingness_and_window_coverage.png`: eksik veri oranları, istasyon kesintileri ve 7/14/28 gün örneklem kaybı.
 - `reports/stage5/fig3_seasonality_and_station_regimes.png`: aylık PM2.5 rejim kaymaları ve istasyon seviye/bağımlılık yapısı.
-- `reports/stage5/fig4_meteorology_lags_and_auxiliary_pollutants.png`: otokorelasyon sönümlenmesi, meteoroloji ve yardımcı kirletici ilişkileri.
+- `reports/stage5/fig4_meteorology_lags_and_auxiliary_pollutants.png`: CSV'de doğrulanmış seçilmiş gecikmelerin korelasyonları (yalnız ölçülen gecikmeler) ve meteoroloji/yardımcı kirletici ilişkileri; aynı gün X(d) verisinin kullanımı tek başına sızıntı değildir.
 - `reports/stage5/fig5_anomalies_and_physical_consistency.png`: saatlik PM2.5 > PM10 terslikleri ve rüzgâr hızı rejimleri.
 
 Notebook kullanılmadığından boş notebooks klasörü eklenmedi.
@@ -98,7 +122,7 @@ Notebook kullanılmadığından boş notebooks klasörü eklenmedi.
 
 Örnek bölme hedef tarihine göre yapılır: 1 Haziran 2016 öncesi eğitim; Haziran–Ağustos 2016 doğrulama; Eylül 2016–Şubat 2017 test. Eğitim etiketi doğrulama sınırını aşmaz. Bu, veri bölünebilirliğinin kanıtıdır; belgedeki 15 aylık, 7 kurulumlu deney daha sonra uygulanacak.
 
-Aşama 5 EDA'da diğer 5 kirletici (`PM10`, `SO2`, `NO2`, `CO`, `O3`) pilot kapsam dışı yardımcı teşhis olarak incelenmiştir; pilot modellerde yalnızca geçmiş `PM2.5`, 6 meteoroloji değişkeni (`TEMP`, `PRES`, `DEWP`, `RAIN`, `WSPM`, `wd`), takvim ve istasyon kimliği girdi olarak kullanılacaktır. 7, 14 ve 28 günlük geçmiş pencerelerinin aynı satırlarda karşılaştırılabilmesi için ilk 28 gün (01–28.03.2013) ortak ısınma dönemi olarak ayrılır ve nedensel geçmiş doldurma ile 16.831 ortak değerlendirme satırı korunur. Test üzerinde model veya performans karşılaştırması çalıştırılmadı.
+Aşama 5 EDA'da diğer 5 kirletici (`PM10`, `SO2`, `NO2`, `CO`, `O3`) pilot kapsam dışı yardımcı teşhis olarak incelenmiştir; pilot modellerde yalnızca geçmiş `PM2.5`, 6 meteoroloji değişkeni (`TEMP`, `PRES`, `DEWP`, `RAIN`, `WSPM`, `wd`), takvim ve istasyon kimliği girdi olarak kullanılacaktır. Gün d dahil 28 günlük pencere [d−27, d] ilk kez 28.03.2013 tarihinde tamamlanır. Bu nedenle ilk 27 özellik günü (01–27.03.2013) ısınma olarak dışlanır ve ilk hedef günü 29.03.2013 olur. Geçerli hedef ve geçmişten PM2.5 değeri ileri taşınabilmesi denetimiyle 16.831 **aday** istasyon-günü bulunur. Tam X/y matrisi veya tüm meteoroloji eksiklik işlemleri Aşama 5 kapsamında kurulmadığından bu sayı nihai modelleme örneklemi değildir. Aşama 4–5 kapsamında test hedef dağılımı betimsel olarak incelendi; **Aşama 5 test modeli eğitimi, hiperparametre seçimi veya test performansı değerlendirmesi yapmaz**. Ayrı Aşama 6 pilotu için kendi bölümüne bakın.
 
 ## Kaynak
 
@@ -109,3 +133,7 @@ Kaynak: https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+d
 Lisans: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 Dönüşümler: günlük ortalama, 18 saat eşiği, ertesi gün hedef eşleştirmesi ve hedef tarihine göre bölme. Ham arşiv korunur.
+
+### Ham veri olmadan kayıtlı sonuçlardan figür önizlemesi
+
+`python scripts/rebuild_stage5_figures_from_csv.py` komutu yalnızca **Grafik 3 ve 4** dosyalarını kaydedilmiş CSV/JSON sonuçlarıyla tekrar çizer. Bu komut ham veri üzerinde tam Aşama 5 yeniden üretiminin yerine geçmez; 1, 2 ve 5 numaralı grafikleri değiştirmez.
