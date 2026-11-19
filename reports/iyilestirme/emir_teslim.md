@@ -54,7 +54,7 @@ Veri/rapor (git tarafından izlenen):
 - `reports/stage5/station_missingness_and_regimes.csv`: +7 kapsama kolonu (aşağıda); eski kolonlar aynı.
 - `head.csv`, `schema.csv`, `feature_distributions.csv`, `correlations_and_lags.csv`, `monthly_regime_summary.csv`, `anomalies_and_leakage_audit.csv`: içerik aynı (yalnız satır sonu farkı).
 - 5 PNG figür: piksel piksel aynı (yeniden üretimden kaynaklı bayt farkı var, içerik aynı).
-- `reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx`: Aşama 5 çalışması güncelledi; içerik ve MD5 (`723d813c…`) eskiyle **birebir aynı** (yedeği `.tmp-stage4/emir_baseline_20261110/` içinde).
+- `reports/Proje_Ilerleme_Belgesi.docx`: Aşama 5 çalışması güncelledi; içerik ve MD5 (`723d813c…`) eskiyle **birebir aynı** (yedeği `.tmp-stage4/emir_baseline_20261110/` içinde).
 - `docs/` değiştirilmedi. `README.md` ortak düzenlemesi Furkan'a bırakıldı (komutlar yukarıda).
 
 ## 4. Değişen sonuç sayıları

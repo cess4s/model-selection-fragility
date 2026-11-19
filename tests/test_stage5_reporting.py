@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from stage5 import update_progress_docx, tr_float, tr_int  # noqa: E402
 
-SOURCE = ROOT / 'reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx'
+SOURCE = ROOT / 'reports/Proje_Ilerleme_Belgesi.docx'
 
 
 def control_table(doc):

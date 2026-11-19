@@ -12,7 +12,7 @@
 | `fig4_meteorology_lags_and_auxiliary_pollutants.png` | `correlations_and_lags.csv`: **yalnız tabloda gerçekten bulunan** PM2.5 gecikmeleri ve meteoroloji / yardımcı kirletici ilişkileri |
 | `fig5_anomalies_and_physical_consistency.png` | Ham saatlik `PM2.5` ve `PM10` gözlemleri, günlük WSPM/PM2.5; sayısal kontrol `anomalies_and_leakage_audit.csv` ve JSON |
 | 6 CSV + `summary.json` | `compute_missingness_table`, `compute_station_table`, `compute_distributions_table`, `compute_correlations_table`, `compute_monthly_regime_table`, `compute_anomalies_and_leakage_table`, `compute_window_coverage` |
-| `reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx` | Aşama 5.1–5.4 hücreleri JSON/CSV üzerinden; önceden hazırlanmış kaynak şablon `docs/` altında korunur |
+| `reports/Proje_Ilerleme_Belgesi.docx` | Aşama 5.1–5.4 hücreleri JSON/CSV üzerinden; önceden hazırlanmış kaynak şablon `docs/` altında korunur |
 
 ## Uygulanan değişiklikler
 

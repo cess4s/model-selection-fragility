@@ -1750,7 +1750,7 @@ def main() -> None:
     if args.docx_only:
         try:
             update_progress_docx(
-                ROOT / 'reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx'
+                ROOT / 'reports/Proje_Ilerleme_Belgesi.docx'
             )
         except Exception as exc:
             raise RuntimeError(f'Aşama 5 Word güncellemesi başarısız: {exc}') from exc
@@ -1938,7 +1938,7 @@ def main() -> None:
     if args.update_docx:
         try:
             update_progress_docx(
-                ROOT / 'reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx'
+                ROOT / 'reports/Proje_Ilerleme_Belgesi.docx'
             )
         except Exception as exc:
             raise RuntimeError(

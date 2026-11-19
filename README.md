@@ -36,7 +36,7 @@ macOS'ta Aşama 6 XGBoost için `libomp` gerekebilir; bu Aşama 4–5 raporlamas
 
 1. **Ham veri indirme ve günlük hedef tablosu:** `src/stage4.py --download`. UCI'nin resmi arşivi `data/raw/beijing.zip` olarak indirilir ve SHA-256 doğrulaması yapılır; `data/processed/daily_targets.csv`, `reports/stage4/` çıktıları üretilir. Sonraki çalıştırmalar için `--download` atlanabilir.
 2. **Yalnız analiz + tablolar + grafikler:** `src/stage5.py`. Aşama 4 hedefleriyle tutarlılık kontrolünden sonra `reports/stage5/` altında 6 CSV, `summary.json` ve 5 PNG güncellenir. **Word belgesi değiştirilmez.**
-3. **Analiz + isteğe bağlı Word güncelleme:** `src/stage5.py --update-docx`. Aynı Aşama 5 çıktıları yeniden üretilir; ardından yalnız `reports/Proje_Ilerleme_Belgesi_Ilk_Dort_Asama.docx` içindeki **Aşama 5** bölümleri doğrulanıp atomik olarak güncellenir. Word biçimi/alanları eksikse açık hata verilir; analiz çıktıları yine üretilmiş olur. Önce önemli Word dosyalarınızın yedeğini alın.
+3. **Analiz + isteğe bağlı Word güncelleme:** `src/stage5.py --update-docx`. Aynı Aşama 5 çıktıları yeniden üretilir; ardından yalnız `reports/Proje_Ilerleme_Belgesi.docx` içindeki **Aşama 5** bölümleri doğrulanıp atomik olarak güncellenir. Word biçimi/alanları eksikse açık hata verilir; analiz çıktıları yine üretilmiş olur. Önce önemli Word dosyalarınızın yedeğini alın.
 
 Ham veri indirmeden **yalnız Word** güncellemek için `src/stage5.py --docx-only` komutunu kullanın; ön koşul, güvenilir ve güncel `reports/stage5` CSV/JSON dosyalarının mevcut olmasıdır. `--docx-only` ve `--update-docx` aynı anda kullanılamaz.
 
