@@ -1,0 +1,137 @@
+{
+  "python": "3.12.14",
+  "platform": "Windows",
+  "packages": {
+    "matplotlib": "3.10.6",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "python-dateutil": "3.0.0",
+    "python-docx": "1.2.0",
+    "scipy": "1.18.1",
+    "six": "1.17.0",
+    "tzdata": "2026.6",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "threadpoolctl": "3.8.0"
+  },
+  "verified_matrix_keys_by_history": {
+    "7": 14715,
+    "14": 14715,
+    "28": 14715
+  },
+  "future_perturbation": [
+    {
+      "month": "2015-06",
+      "source_cutoff": "2015-02-28",
+      "history_days": 7,
+      "past_feature_rows": 8235,
+      "future_hourly_rows": 210528
+    },
+    {
+      "month": "2015-06",
+      "source_cutoff": "2015-02-28",
+      "history_days": 14,
+      "past_feature_rows": 8235,
+      "future_hourly_rows": 210528
+    },
+    {
+      "month": "2015-06",
+      "source_cutoff": "2015-02-28",
+      "history_days": 28,
+      "past_feature_rows": 8235,
+      "future_hourly_rows": 210528
+    },
+    {
+      "month": "2015-12",
+      "source_cutoff": "2015-08-31",
+      "history_days": 7,
+      "past_feature_rows": 10407,
+      "future_hourly_rows": 157536
+    },
+    {
+      "month": "2015-12",
+      "source_cutoff": "2015-08-31",
+      "history_days": 14,
+      "past_feature_rows": 10407,
+      "future_hourly_rows": 157536
+    },
+    {
+      "month": "2015-12",
+      "source_cutoff": "2015-08-31",
+      "history_days": 28,
+      "past_feature_rows": 10407,
+      "future_hourly_rows": 157536
+    },
+    {
+      "month": "2016-08",
+      "source_cutoff": "2016-04-30",
+      "history_days": 7,
+      "past_feature_rows": 13279,
+      "future_hourly_rows": 87552
+    },
+    {
+      "month": "2016-08",
+      "source_cutoff": "2016-04-30",
+      "history_days": 14,
+      "past_feature_rows": 13279,
+      "future_hourly_rows": 87552
+    },
+    {
+      "month": "2016-08",
+      "source_cutoff": "2016-04-30",
+      "history_days": 28,
+      "past_feature_rows": 13279,
+      "future_hourly_rows": 87552
+    }
+  ],
+  "training_only_fit": [
+    {
+      "month": "2015-06",
+      "setup": "base",
+      "history_days": 7,
+      "training_rows": 4262,
+      "evaluation_rows": 1084,
+      "station": "Aotizhongxin",
+      "target_date": "2015-03-01",
+      "raw_target": 29.75,
+      "fitted_models": [
+        "Ridge",
+        "Random Forest",
+        "XGBoost"
+      ],
+      "persistence_fallback_verified": true
+    },
+    {
+      "month": "2015-12",
+      "setup": "hist14",
+      "history_days": 14,
+      "training_rows": 4287,
+      "evaluation_rows": 1068,
+      "station": "Aotizhongxin",
+      "target_date": "2015-09-01",
+      "raw_target": 10.375,
+      "fitted_models": [
+        "Ridge",
+        "Random Forest",
+        "XGBoost"
+      ],
+      "persistence_fallback_verified": true
+    },
+    {
+      "month": "2016-08",
+      "setup": "hist28",
+      "history_days": 28,
+      "training_rows": 4324,
+      "evaluation_rows": 1076,
+      "station": "Aotizhongxin",
+      "target_date": "2016-05-01",
+      "raw_target": 191.66666666666666,
+      "fitted_models": [
+        "Ridge",
+        "Random Forest",
+        "XGBoost"
+      ],
+      "persistence_fallback_verified": true
+    }
+  ]
+}

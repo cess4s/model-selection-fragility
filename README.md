@@ -64,6 +64,10 @@ python src/stage6.py --config configs/stage6.json
 
 Komut Haziran, Eylül ve Aralık 2015 için Persistence, Ridge, Random Forest ve XGBoost modellerini çalıştırır. Sonuçlar ve tekrar üretim kontrolleri `reports/stage6/` altında kaydedilir. Özellik sözlüğü, bölmeler ve istasyon bazında eşit ağırlıkla hesaplanan skorlar [pilot raporunda](reports/stage6/baseline_report.md) yer alır.
 
+## Aşama 8 ablation ve bağımsız denetim
+
+[Kişi 3 teslimi](reports/stage8/kisi3/README.md) altı pencere karşılaştırmasını, seed duyarlılığını, bağımsız kontrol listesini ve yeniden üretim komutlarını içerir. [Kişi 1 protokolü](reports/stage8/README_kisi1.md) kayıtlı deneylerin girdi ve çıktılarını açıklar.
+
 ## Ekip için veriye erişim
 
 Ham arşiv ve üretilen CSV, boyutları ve yeniden üretilebilir olmaları nedeniyle Git'e eklenmez. Repoyu klonladıktan sonra yukarıdaki **Aşama 4 çalıştırma** komutlarını repo kökünde çalıştırın. `--download` komutu hem veriyi indirir hem de günlük hedef dosyasını üretir.

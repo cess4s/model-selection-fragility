@@ -54,7 +54,8 @@ class Stage8ProtocolTests(unittest.TestCase):
         self.assertTrue(all(s8.check_all_histories(config()).values()))
 
     def test_config_keeps_stage6_model_settings(self):
-        c=config(); base=json.loads((ROOT/'configs/stage6.json').read_text())
+        c = config()
+        base = json.loads((ROOT/'configs/stage6.json').read_text(encoding='utf-8'))
         self.assertEqual(c['models'],base['models'])
         self.assertEqual(c['selection'],base['selection'])
         self.assertEqual(c['features'],base['features'])

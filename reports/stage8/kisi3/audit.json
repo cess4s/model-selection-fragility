@@ -1,0 +1,82 @@
+{
+  "seed42": {
+    "environment": {
+      "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+      "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+      "git_head": "b33af3a29d862e405626ec7f5e72c533f6c0be07",
+      "device": "CPU",
+      "thread_limit": 1,
+      "data_sha256": {
+        "data/raw/beijing.zip": "b04da438b2f331ac0ffd45aebdfec0d20d2367feb5f6948c4b1f7ce1191e33c4",
+        "data/processed/daily_targets.csv": "98183e73d1d82331759891a812078bc9f2650ea09beb36a224d1c1f1cc669962"
+      },
+      "pinned_packages": {
+        "matplotlib": "3.10.6",
+        "numpy": "2.5.4",
+        "pandas": "3.1.0",
+        "python-dateutil": "3.0.0",
+        "python-docx": "1.2.0",
+        "scipy": "1.18.1",
+        "six": "1.17.0",
+        "tzdata": "2026.6",
+        "scikit-learn": "1.9.1",
+        "xgboost": "3.4.1",
+        "threadpoolctl": "3.8.0"
+      }
+    },
+    "model_runs": 480,
+    "failed_runs": 0,
+    "prediction_rows": 410480,
+    "score_rows": 6240,
+    "split_rows": 240,
+    "coverage_rows": 2880,
+    "max_abs_score_diff": {
+      "mae": 4.263256414560601e-14,
+      "rmse": 2.842170943040401e-14
+    }
+  },
+  "seed43": {
+    "environment": {
+      "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+      "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+      "git_head": "b33af3a29d862e405626ec7f5e72c533f6c0be07",
+      "device": "CPU",
+      "thread_limit": 1,
+      "data_sha256": {
+        "data/raw/beijing.zip": "b04da438b2f331ac0ffd45aebdfec0d20d2367feb5f6948c4b1f7ce1191e33c4",
+        "data/processed/daily_targets.csv": "98183e73d1d82331759891a812078bc9f2650ea09beb36a224d1c1f1cc669962"
+      },
+      "pinned_packages": {
+        "matplotlib": "3.10.6",
+        "numpy": "2.5.4",
+        "pandas": "3.1.0",
+        "python-dateutil": "3.0.0",
+        "python-docx": "1.2.0",
+        "scipy": "1.18.1",
+        "six": "1.17.0",
+        "tzdata": "2026.6",
+        "scikit-learn": "1.9.1",
+        "xgboost": "3.4.1",
+        "threadpoolctl": "3.8.0"
+      }
+    },
+    "model_runs": 480,
+    "failed_runs": 0,
+    "prediction_rows": 410480,
+    "score_rows": 6240,
+    "split_rows": 240,
+    "coverage_rows": 2880,
+    "max_abs_score_diff": {
+      "mae": 2.842170943040401e-14,
+      "rmse": 2.842170943040401e-14
+    }
+  },
+  "raw_target_and_split_check": true,
+  "eligible_raw_targets": 14715,
+  "person2_comparison": {
+    "status": "pending_missing_reference",
+    "compared_months": 0,
+    "discrepancies": []
+  },
+  "audit_python": "3.12.10"
+}
