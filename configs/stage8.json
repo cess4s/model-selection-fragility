@@ -1,0 +1,223 @@
+{
+  "selection_months": [
+    "2015-06",
+    "2015-07",
+    "2015-08",
+    "2015-09",
+    "2015-10",
+    "2015-11",
+    "2015-12",
+    "2016-01",
+    "2016-02",
+    "2016-03",
+    "2016-04",
+    "2016-05",
+    "2016-06",
+    "2016-07",
+    "2016-08"
+  ],
+  "debug_month": "2015-06",
+  "seed": 42,
+  "dates": {
+    "split_column": "target_date",
+    "interval": "start_inclusive_end_exclusive",
+    "target_offset_days": 1,
+    "min_target_pm25_hours": 18,
+    "first_feature_date": "2013-03-28",
+    "training_months": 12,
+    "validation_months": 3,
+    "refit_months": 12
+  },
+  "features": {
+    "history_days": 7,
+    "history_interval": "d-6..d",
+    "pm25_lags_days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "pm25_summaries": [
+      "mean",
+      "std"
+    ],
+    "meteorology": [
+      {
+        "column": "temp_mean",
+        "hours": "temp_hours",
+        "unit": "°C"
+      },
+      {
+        "column": "pres_mean",
+        "hours": "pres_hours",
+        "unit": "hPa"
+      },
+      {
+        "column": "dewp_mean",
+        "hours": "dewp_hours",
+        "unit": "°C"
+      },
+      {
+        "column": "rain_sum",
+        "hours": "rain_hours",
+        "unit": "mm"
+      },
+      {
+        "column": "wspm_mean",
+        "hours": "wspm_hours",
+        "unit": "m/s"
+      },
+      {
+        "column": "wd_sin",
+        "hours": "wd_hours",
+        "unit": "unitless"
+      },
+      {
+        "column": "wd_cos",
+        "hours": "wd_hours",
+        "unit": "unitless"
+      }
+    ],
+    "meteorology_summary": "mean",
+    "wind_direction_order": [
+      "N",
+      "NNE",
+      "NE",
+      "ENE",
+      "E",
+      "ESE",
+      "SE",
+      "SSE",
+      "S",
+      "SSW",
+      "SW",
+      "WSW",
+      "W",
+      "WNW",
+      "NW",
+      "NNW"
+    ],
+    "calendar": [
+      "month",
+      "day_of_week"
+    ],
+    "categorical": [
+      "station",
+      "month",
+      "day_of_week"
+    ],
+    "missing_inputs": "station_forward_fill_then_training_median",
+    "missing_indicators": [
+      "missing_d",
+      "coverage_7d",
+      "days_since_observed"
+    ]
+  },
+  "models": {
+    "Persistence": {
+      "fallback": "last_valid_station_pm25_then_training_median_of_observed_pm25"
+    },
+    "Ridge": {
+      "alpha": 1.0,
+      "solver": "svd"
+    },
+    "Random Forest": {
+      "n_estimators": 100,
+      "max_depth": 10,
+      "min_samples_leaf": 5,
+      "n_jobs": 1
+    },
+    "XGBoost": {
+      "n_estimators": 100,
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "subsample": 1.0,
+      "colsample_bytree": 1.0,
+      "objective": "reg:squarederror",
+      "tree_method": "hist",
+      "device": "cpu",
+      "n_jobs": 1
+    }
+  },
+  "selection": {
+    "metric": "validation_station_macro_mae",
+    "tie_atol": 1e-09,
+    "tie_order": [
+      "Persistence",
+      "Ridge",
+      "Random Forest",
+      "XGBoost"
+    ]
+  },
+  "reproducibility": {
+    "rtol": 1e-09,
+    "atol": 1e-09
+  },
+  "setups": [
+    {
+      "id": "base",
+      "training_months": 12,
+      "validation_months": 3,
+      "history_days": 7,
+      "claim": "reference"
+    },
+    {
+      "id": "train18",
+      "training_months": 18,
+      "validation_months": 3,
+      "history_days": 7,
+      "claim": "training duration 18 vs 12 months"
+    },
+    {
+      "id": "train24",
+      "training_months": 24,
+      "validation_months": 3,
+      "history_days": 7,
+      "claim": "training duration 24 vs 12 months"
+    },
+    {
+      "id": "val1",
+      "training_months": 12,
+      "validation_months": 1,
+      "history_days": 7,
+      "claim": "validation duration 1 vs 3 months"
+    },
+    {
+      "id": "val2",
+      "training_months": 12,
+      "validation_months": 2,
+      "history_days": 7,
+      "claim": "validation duration 2 vs 3 months"
+    },
+    {
+      "id": "hist14",
+      "training_months": 12,
+      "validation_months": 3,
+      "history_days": 14,
+      "claim": "feature history 14 vs 7 days"
+    },
+    {
+      "id": "hist28",
+      "training_months": 12,
+      "validation_months": 3,
+      "history_days": 28,
+      "claim": "feature history 28 vs 7 days"
+    }
+  ],
+  "locked_test_start": "2016-09-01",
+  "seed_policy": {
+    "primary_seed": 42,
+    "sensitivity_seed": 43,
+    "sensitivity_scope": "all months and setups, separate output; never used to select primary winners",
+    "primary_repeats": 1,
+    "repeatability": "repeat seed 42 into a separate directory if needed; compare keys, scores and predictions within recorded tolerance; cross-platform equality not guaranteed"
+  },
+  "forward_setup": {
+    "id": "forward_common",
+    "refit_months": 12,
+    "history_days": 7
+  }
+}

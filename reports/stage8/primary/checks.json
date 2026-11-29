@@ -1,0 +1,69 @@
+{
+  "unique_prediction_keys": true,
+  "common_model_keys_and_targets": true,
+  "all_planned_runs_present": true,
+  "target_date_d_plus_1": true,
+  "locked_test_excluded": true,
+  "evaluation_bounds_valid": true,
+  "prediction_rows": 410480,
+  "completed_model_runs": 480,
+  "scores_recomputed_from_saved_predictions": true,
+  "complete_successful_run_log": true,
+  "saved_counts_match_logged_evaluation": true,
+  "stage6_preprocessing_checks": {
+    "17_18_hour_boundary": true,
+    "exact_next_day_and_missing_target": true,
+    "station_isolation_and_calendar_lags": true,
+    "circular_wind": true,
+    "future_observations_leave_past_features_unchanged": true,
+    "validation_changes_leave_training_preprocessing_unchanged": true,
+    "persistence_training_median_fallback": true
+  },
+  "history_preprocessing_checks": {
+    "future_perturbation_preserves_past_X_7_14_28": true,
+    "calendar_lag_7_14_28": true,
+    "evaluation_perturbation_preserves_training_fit_7_14_28": true
+  },
+  "stage4_target_agreement": {
+    "stage4_rows": 17152,
+    "stage5_valid_rows": 17152,
+    "tolerance": {
+      "rtol": 1e-09,
+      "atol": 1e-09
+    },
+    "key_sets_equal": true,
+    "target_date_equal": true,
+    "split_equal": true,
+    "pm25_mean_equal": true,
+    "pm25_mean_max_abs_diff": 0.0,
+    "target_pm25_next_day_equal": true,
+    "target_pm25_next_day_max_abs_diff": 0.0,
+    "pm25_hours_equal": true
+  },
+  "raw_data": {
+    "archive_sha256_verified": true,
+    "station_csv_count": 12,
+    "expected_rows": 420768,
+    "duplicate_station_hours": 0,
+    "missing_timestamps": {
+      "Aotizhongxin": 0,
+      "Changping": 0,
+      "Dingling": 0,
+      "Dongsi": 0,
+      "Guanyuan": 0,
+      "Gucheng": 0,
+      "Huairou": 0,
+      "Nongzhanguan": 0,
+      "Shunyi": 0,
+      "Tiantan": 0,
+      "Wanliu": 0,
+      "Wanshouxigong": 0
+    }
+  },
+  "feature_matrix_rows": {
+    "7": 14715,
+    "14": 14715,
+    "28": 14715
+  },
+  "synthetic_metric_check": true
+}

@@ -1,0 +1,83 @@
+{
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+  "git_head": "b33af3a29d862e405626ec7f5e72c533f6c0be07",
+  "packages": {
+    "threadpoolctl": "3.8.0",
+    "cycler": "0.12.1",
+    "xgboost": "3.4.1",
+    "pip": "25.1.1",
+    "packaging": "26.3",
+    "tzdata": "2026.6",
+    "scikit-learn": "1.9.1",
+    "six": "1.17.0",
+    "contourpy": "1.4.0",
+    "typing_extensions": "4.16.0",
+    "pandas": "3.1.0",
+    "nvidia-nccl-cu13": "2.32.6",
+    "python-dateutil": "3.0.0",
+    "kiwisolver": "1.5.1",
+    "matplotlib": "3.10.6",
+    "pyparsing": "3.3.3",
+    "narwhals": "2.28.0",
+    "cloudpickle": "3.1.2",
+    "lxml": "6.1.3",
+    "scipy": "1.18.1",
+    "joblib": "1.6.0",
+    "pillow": "13.0.0",
+    "numpy": "2.5.4",
+    "fonttools": "4.68.0",
+    "python-docx": "1.2.0"
+  },
+  "source_sha256": {
+    "src/stage8.py": "13872550d92565112eb098981c7478234b2797781b67e1cab66fc0867127f00d",
+    "src/features.py": "5fdcd5078202c39521fba2e133dd63104ff9d3b4652d6770eaa9fd980f1bf864",
+    "src/stage6.py": "d841bda7767de6af84a988fab2c7eb09c5fffdd9c78f19f7ebf67419956e7cf8",
+    "src/stage5.py": "56e0a79f9376aae9cbe9e8faa828e2280c0a54acc2e4b3d0277d6bc2175d0472",
+    "src/rawdata.py": "81fe086e2004e55cc991888fac7ae30a76172b5a5913abfad11926164349536c",
+    "src/stage4.py": "1fc5bf00ed89c5693b2d0a90291b0eac80745274adbde785cb5334f6e23faeb2",
+    "requirements.txt": "8fb340108a128d9d9d2350c9332c781f46f4d130471411dcef60a7e4d0ab4a36"
+  },
+  "config_sha256": "68bff07bf53a9657416822dae548311aebc8bb5df92245e646b9b70d4ddcfa44",
+  "command": [
+    "src/stage8.py"
+  ],
+  "thread_limit": 1,
+  "threadpool_libraries": [
+    {
+      "user_api": "openmp",
+      "internal_api": "openmp",
+      "num_threads": 12,
+      "prefix": "libgomp",
+      "filepath": "/home/furkan/project_data_science/model-selection-fragility/.venv/lib/python3.14/site-packages/scikit_learn.libs/libgomp-e985bcbb.so.1.0.0",
+      "version": null
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 12,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/furkan/project_data_science/model-selection-fragility/.venv/lib/python3.14/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+      "version": "0.3.34.106.0",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 12,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/furkan/project_data_science/model-selection-fragility/.venv/lib/python3.14/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+      "version": "0.3.31.dev",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    }
+  ],
+  "device": "CPU",
+  "started_at_utc": "2026-11-29T11:19:12.729450+00:00",
+  "data_sha256": {
+    "data/raw/beijing.zip": "b04da438b2f331ac0ffd45aebdfec0d20d2367feb5f6948c4b1f7ce1191e33c4",
+    "data/processed/daily_targets.csv": "98183e73d1d82331759891a812078bc9f2650ea09beb36a224d1c1f1cc669962"
+  },
+  "finished_at_utc": "2026-11-29T11:26:30.811662+00:00"
+}
