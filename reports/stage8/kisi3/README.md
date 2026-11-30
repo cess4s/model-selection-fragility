@@ -1,6 +1,6 @@
 # Aşama 8 Kişi 3 — Ablation ve bağımsız deney denetimi
 
-**Durum: Kısmi teslim.** Altı ablation karşılaştırması, Kişi 1 skorları, veri sınırları ve bağımsız sızıntı kontrolleri tamamlandı. F/R/A/B/C, kayıtlı tahminlerden 15 ay için yeniden hesaplandı. Kişi 2’nin karşılaştırılabilir sonuç tablosu depoda bulunmadığından iki teslim arasındaki mutabakat açık.
+**Durum: Tamamlandı.** Altı ablation karşılaştırması, Kişi 1 skorları, veri sınırları ve bağımsız sızıntı kontrolleri tamamlandı. F/R/A/B/C, kayıtlı tahminlerden 15 ay için yeniden hesaplandı. Kişi 2’nin sonuç tablosuyla 30.11.2026 tarihinde yapılan mutabakatta 15 ayın F/R/A/B/C değerleri eşleşti; fark bulunmadı.
 
 ## 8.3 Ablation
 
@@ -34,7 +34,7 @@ Doğrulama sonu ve eğitim süresi sabit kalırken eğitim ve doğrulama başlan
 | ✓ | Hiperparametreler ve seed | Tüm 960 plan satırı ve koşu günlüğü incelendi. Model ayarları Aşama 6 ile eşleşiyor. Örnek fit’lerde öğrenen modellerin fiilen kullanılan parametreleri ile RF ve XGBoost seed’i denetlendi. |
 | ✓ | Ortam, bağımlılıklar ve tekrar bilgisi | Linux/Python 3.14.4 deney kayıtlarında CPU, tek thread sınırı, sabit paket sürümleri ve kaynak/config hash’leri doğrulandı. Her deney çıktısında seed ve 480 koşu bilgisi var. Bağımsız çalışma zamanı denetimi Windows/Python 3.12.14 ve aynı sabit paket sürümleriyle yürütüldü. |
 | ✓ | Kişi 1 skorlarının yeniden hesabı | Seed başına 410.480 tahmin satırından 6.240 istasyon ve istasyon-makro skor satırının MAE/RMSE’si ayrı formüllerle yeniden hesaplandı. İki seed’de en büyük mutlak fark 4,27 × 10⁻¹⁴ µg/m³. |
-| Açık | Kişi 2 F/R/A/B/C mutabakatı | 15 ayın bağımsız değerleri hazır. Kişi 2 CSV’si gelince `selection_month` üzerinden beş alanı karşılaştır. |
+| ✓ | Kişi 2 F/R/A/B/C mutabakatı | Kişi 2 CSV’siyle 15 ayda beş alan karşılaştırıldı; fark bulunmadı. Kayıtlı 960 koşu yeniden denetlendi. |
 | ✓ | Başarısız koşu kaydı | Seed 42 ve 43’te 480/480 model koşusu başarılı. Sapma ve kontrol sınırları [sapma kaydında](sapmalar.md). |
 | Uygulanmaz | Class imbalance | Hedef sürekli PM2.5 değeridir. MAE ve RMSE sürekli hatayı, istasyon-makro ağırlıklandırma istasyonların eşit temsilini ölçer. Kış rejimleri ve uç değerler sonuç yorumunda önemini korur. |
 
@@ -67,3 +67,5 @@ python -m unittest discover -s tests -v
 Paketler ve ham veri zaten hazırsa ilk iki komutu atlayabilirsiniz. Kişi 2 karşılaştırması için `python src/audit_stage8.py --person2 PATH --output .venv/stage8-kisi3-check` kullanın. `PATH` dosyasının başlığı `selection_month,F,R,A,B,C` olmalı ve aylık F/R değerleri yuvarlanmadan verilmelidir. Farklar alan ve ay bazında `audit.json` dosyasına yazılır ve komut 1 çıkış kodu döndürür.
 
 Model koşularını yeniden üretmek için `python src/stage8.py --output .venv/stage8-primary-repeat` ve `python src/stage8.py --sensitivity --output .venv/stage8-seed43-repeat` komutlarını kullanın. Ardından denetime `--primary .venv/stage8-primary-repeat --sensitivity .venv/stage8-seed43-repeat` yol seçeneklerini verin. Aynı seed ile platformlar arası birebir sayısal eşitlik bu teslimde sınanmadı. [Kişi 1 protokolü](../README_kisi1.md)
+
+Son mutabakat kayıtlı tahminler üzerinden yapıldı; ham arşiv bu kontrolde mevcut olmadığından ham veriye dayalı denetim tekrar edilmedi. `audit.json` içindeki önceki ham veri denetimi korunmuştur.

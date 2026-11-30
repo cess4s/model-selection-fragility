@@ -74,9 +74,18 @@
   "raw_target_and_split_check": true,
   "eligible_raw_targets": 14715,
   "person2_comparison": {
-    "status": "pending_missing_reference",
-    "compared_months": 0,
+    "status": "matched",
+    "compared_months": 15,
     "discrepancies": []
   },
-  "audit_python": "3.12.10"
+  "audit_python": "3.12.10",
+  "person2_reconciliation_record": {
+    "date": "2026-11-30",
+    "source": "reports/stage8/kisi2/reconciliation_selection_seed42.csv",
+    "source_sha256": "27083b093090bb9023d0b56966d8623c07418e8531de2a6042cce2a2d2d9af99",
+    "audit_python": "3.14.9",
+    "verified_model_runs": 960,
+    "raw_archive_rechecked": false,
+    "note": "Bu mutabakat kayıtlı tahminler üzerinden yapıldı. Üstteki ham veri ve ortam denetimi önceki denetimin kaydıdır."
+  }
 }
