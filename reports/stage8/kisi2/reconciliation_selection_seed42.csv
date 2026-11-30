@@ -1,0 +1,16 @@
+selection_month,F,R,A,B,C
+2015-06,0.5,0.7308992572452766,XGBoost,XGBoost,XGBoost
+2015-07,0.6666666666666666,1.8598776442775389,Random Forest,Random Forest,Random Forest
+2015-08,0.16666666666666666,0.0,Persistence,Persistence,Persistence
+2015-09,0.0,1.4575177824853789,Persistence,Persistence,Persistence
+2015-10,0.16666666666666666,6.754354252936032,Persistence,Persistence,Persistence
+2015-11,0.3333333333333333,0.0,Persistence,Persistence,Persistence
+2015-12,0.0,8.576916503803531,Persistence,Persistence,Persistence
+2016-01,0.6666666666666666,7.1078134225896505,Random Forest,Random Forest,Random Forest
+2016-02,0.3333333333333333,0.0,Persistence,Persistence,Persistence
+2016-03,0.0,2.113714642110253,Persistence,Persistence,Persistence
+2016-04,0.16666666666666666,3.7609522566034315,Persistence,Persistence,Persistence
+2016-05,0.5,4.176586299422244,Persistence,Persistence,Persistence
+2016-06,0.6666666666666666,1.0652674994566809,Random Forest,Random Forest,XGBoost
+2016-07,0.6666666666666666,0.0,Ridge,XGBoost,XGBoost
+2016-08,0.8333333333333334,0.3204265364821026,Random Forest,Ridge,XGBoost

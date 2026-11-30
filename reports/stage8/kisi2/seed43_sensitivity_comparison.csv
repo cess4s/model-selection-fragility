@@ -1,0 +1,16 @@
+selection_month,A_seed42,A_seed43,A_changed,B_seed42,B_seed43,B_changed,C_seed42,C_seed43,C_changed,F_seed42,F_seed43,F_changed,R_seed42,R_seed43,delta_R_seed43_minus_seed42
+2015-06,XGBoost,XGBoost,False,XGBoost,XGBoost,False,XGBoost,XGBoost,False,0.5,0.5,False,0.7308992572452766,0.7308992572452766,0.0
+2015-07,Random Forest,Random Forest,False,Random Forest,Random Forest,False,Random Forest,Random Forest,False,0.6666666666666666,0.3333333333333333,True,1.8598776442775389,1.7010377273431239,-0.15883991693441502
+2015-08,Persistence,Persistence,False,Persistence,Persistence,False,Persistence,Persistence,False,0.16666666666666666,0.3333333333333333,True,0.0,0.0,0.0
+2015-09,Persistence,Persistence,False,Persistence,Persistence,False,Persistence,Persistence,False,0.0,0.0,False,1.4575177824853789,0.3892662475095996,-1.0682515349757793
+2015-10,Persistence,Persistence,False,Persistence,Persistence,False,Persistence,Persistence,False,0.16666666666666666,0.16666666666666666,False,6.754354252936032,5.878170062858558,-0.8761841900774741
+2015-11,Persistence,Persistence,False,Persistence,Persistence,False,Persistence,Persistence,False,0.3333333333333333,0.3333333333333333,False,0.0,0.0,0.0
+2015-12,Persistence,Persistence,False,Persistence,Persistence,False,Persistence,Persistence,False,0.0,0.0,False,8.576916503803531,8.69880985447854,0.12189335067500906
+2016-01,Random Forest,Persistence,True,Random Forest,Persistence,True,Random Forest,Persistence,True,0.6666666666666666,0.5,True,7.1078134225896505,0.0,-7.1078134225896505
+2016-02,Persistence,Persistence,False,Persistence,Persistence,False,Persistence,Persistence,False,0.3333333333333333,0.3333333333333333,False,0.0,0.0,0.0
+2016-03,Persistence,Persistence,False,Persistence,Persistence,False,Persistence,Persistence,False,0.0,0.0,False,2.113714642110253,2.032423753918522,-0.08129088819173091
+2016-04,Persistence,Persistence,False,Persistence,Persistence,False,Persistence,Persistence,False,0.16666666666666666,0.16666666666666666,False,3.7609522566034315,3.7609522566034315,0.0
+2016-05,Persistence,Persistence,False,Persistence,Persistence,False,Persistence,Persistence,False,0.5,0.5,False,4.176586299422244,4.197794022997719,0.021207723575475512
+2016-06,Random Forest,XGBoost,True,Random Forest,XGBoost,True,XGBoost,XGBoost,False,0.6666666666666666,0.6666666666666666,False,1.0652674994566809,0.7686139552392284,-0.2966535442174525
+2016-07,Ridge,Ridge,False,XGBoost,XGBoost,False,XGBoost,XGBoost,False,0.6666666666666666,0.6666666666666666,False,0.0,0.0,0.0
+2016-08,Random Forest,XGBoost,True,Ridge,XGBoost,True,XGBoost,XGBoost,False,0.8333333333333334,0.6666666666666666,True,0.3204265364821026,0.12957690853570014,-0.19084962794640248

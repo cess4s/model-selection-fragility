@@ -64,9 +64,11 @@ python src/stage6.py --config configs/stage6.json
 
 Komut Haziran, Eylül ve Aralık 2015 için Persistence, Ridge, Random Forest ve XGBoost modellerini çalıştırır. Sonuçlar ve tekrar üretim kontrolleri `reports/stage6/` altında kaydedilir. Özellik sözlüğü, bölmeler ve istasyon bazında eşit ağırlıkla hesaplanan skorlar [pilot raporunda](reports/stage6/baseline_report.md) yer alır.
 
-## Aşama 8 ablation ve bağımsız denetim
+## Aşama 8 deney, seçim kırılganlığı analizi ve bağımsız denetim
 
-[Kişi 3 teslimi](reports/stage8/kisi3/README.md) altı pencere karşılaştırmasını, seed duyarlılığını, bağımsız kontrol listesini ve yeniden üretim komutlarını içerir. [Kişi 1 protokolü](reports/stage8/README_kisi1.md) kayıtlı deneylerin girdi ve çıktılarını açıklar.
+- **Kişi 1 (deney matrisi ve model koşuları):** [Kişi 1 protokolü](reports/stage8/README_kisi1.md) ve [çıktı sözlüğü](reports/stage8/data_dictionary_kisi1.md).
+- **Kişi 2 (seçim kırılganlığı $F(t)$, ileri ay kaybı $R(t)$ ve A/B/C karşılaştırması):** [Ön-kayıtlı seçim protokolü](reports/stage8/kisi2/secim_kurallari_protokolu.md) ve [15 aylık analiz raporu](reports/stage8/kisi2/README.md) (`python src/analyze_stage8_kisi2.py`).
+- **Kişi 3 (ablation ve bağımsız denetim):** [Kişi 3 teslimi](reports/stage8/kisi3/README.md) altı pencere karşılaştırmasını, seed duyarlılığını ve bağımsız kontrol listesini içerir.
 
 ## Ekip için veriye erişim
 

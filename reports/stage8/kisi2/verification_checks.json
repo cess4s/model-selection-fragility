@@ -1,0 +1,39 @@
+{
+  "protocol_path": "configs\\stage8_kisi2_protocol.json",
+  "protocol_sha256": "a0b46281f85087ebd19162247101d1254279b733a5c575199004d67f8b1b6bda",
+  "primary_scores_sha256": "efb15717e4c07fa2461afa1f96e30230a44f4c9090cc78ed183e9f83fde480ac",
+  "primary_predictions_sha256": "3b054486a98ae0167700dcd7c70d1ee372fb5110a37c1f01737b71592b382f95",
+  "run_package_checks": {
+    "status_complete": true,
+    "planned_and_completed_runs": 480,
+    "failed_runs": 0,
+    "locked_test_strictly_excluded": true,
+    "validation_ends_at_or_before_forward_start": true,
+    "forward_common_12m_refit_7d_no_intramonth_refit": true,
+    "shared_station_date_keys_all_models_all_setups": true,
+    "all_12_stations_present_every_run": true,
+    "score_recomputation_max_abs_mae_diff": 0.0,
+    "score_recomputation_max_abs_rmse_diff": 0.0,
+    "forward_monthly_key_counts": {
+      "2015-06": 353,
+      "2015-07": 369,
+      "2015-08": 367,
+      "2015-09": 355,
+      "2015-10": 359,
+      "2015-11": 354,
+      "2015-12": 369,
+      "2016-01": 372,
+      "2016-02": 347,
+      "2016-03": 369,
+      "2016-04": 347,
+      "2016-05": 367,
+      "2016-06": 351,
+      "2016-07": 358,
+      "2016-08": 371
+    }
+  },
+  "counterfactual_forward_perturbation_leaves_A_B_C_F_unchanged": true,
+  "selection_inputs_restricted_to_validation_phase": true,
+  "max_paired_key_identity_diff": 5.329070518200751e-15,
+  "all_months_count": 15
+}
