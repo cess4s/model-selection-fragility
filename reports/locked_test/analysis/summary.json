@@ -1,0 +1,102 @@
+{
+  "n_months": 6,
+  "months": [
+    "2016-09",
+    "2016-10",
+    "2016-11",
+    "2016-12",
+    "2017-01",
+    "2017-02"
+  ],
+  "total_forward_rows": 2116,
+  "selection_counts": {
+    "A": {
+      "Ridge": 2,
+      "XGBoost": 2,
+      "Random Forest": 2
+    },
+    "B": {
+      "XGBoost": 3,
+      "Random Forest": 3
+    },
+    "C": {
+      "XGBoost": 2,
+      "Random Forest": 4
+    }
+  },
+  "fragility_F": {
+    "mean": 0.5277777777777778,
+    "median": 0.5833333333333333,
+    "min": 0.3333333333333333,
+    "max": 0.6666666666666666,
+    "nonzero_months": 6
+  },
+  "regret_R": {
+    "mean": 0.8209259084896766,
+    "median": 0.18116018960613367,
+    "min": 0.0,
+    "max": 2.503264720746138,
+    "zero_months": 2
+  },
+  "spearman_F_vs_R_descriptive_n6": 0.17221168004841614,
+  "candidate_forward_mae_mean": {
+    "Persistence": 55.39319170955664,
+    "Ridge": 51.05492725116082,
+    "Random Forest": 48.4699650575092,
+    "XGBoost": 48.388193109241406
+  },
+  "candidate_forward_rmse_mean": {
+    "Persistence": 75.72454375709698,
+    "Ridge": 67.28631250552752,
+    "Random Forest": 64.48506339915188,
+    "XGBoost": 65.11613636881057
+  },
+  "rule_forward_mae_mean": {
+    "A": 48.73555722285746,
+    "B": 48.531303141367225,
+    "C": 48.66412198069523,
+    "retrospective_oracle": 47.914631314367774
+  },
+  "rule_forward_rmse_mean": {
+    "A": 65.98713608725537,
+    "B": 64.54667245435833,
+    "C": 64.69949183239864,
+    "retrospective_oracle": 63.697674770842234
+  },
+  "mean_paired_deltas": {
+    "delta_mae_B_minus_A": -0.20425408149023325,
+    "delta_mae_C_minus_A": -0.07143524216222552,
+    "delta_mae_C_minus_B": 0.13281883932800773,
+    "delta_mae_A_minus_Persistence": -6.6576344866991874,
+    "delta_mae_B_minus_Persistence": -6.861888568189421,
+    "delta_mae_C_minus_Persistence": -6.729069728861414
+  },
+  "seed43_changes": {
+    "A_changed_months": 2,
+    "B_changed_months": 1,
+    "C_changed_months": 1,
+    "F_changed_months": 2
+  },
+  "verification": {
+    "status_complete": true,
+    "planned_and_completed_runs": 192,
+    "failed_runs": 0,
+    "locked_test_strictly_excluded": true,
+    "validation_ends_at_or_before_forward_start": true,
+    "forward_common_12m_refit_7d_no_intramonth_refit": true,
+    "shared_station_date_keys_all_models_all_setups": true,
+    "all_12_stations_present_every_run": true,
+    "score_recomputation_max_abs_mae_diff": 0.0,
+    "score_recomputation_max_abs_rmse_diff": 0.0,
+    "forward_monthly_key_counts": {
+      "2016-09": 335,
+      "2016-10": 359,
+      "2016-11": 360,
+      "2016-12": 371,
+      "2017-01": 370,
+      "2017-02": 321
+    },
+    "counterfactual_forward_perturbation_leaves_A_B_C_F_unchanged": true,
+    "selection_inputs_restricted_to_validation_phase": true
+  }
+}

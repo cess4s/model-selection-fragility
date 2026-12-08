@@ -1,0 +1,17 @@
+{
+  "stage": "B1_locked_final_test",
+  "frozen_before_test_evaluation": true,
+  "base_stage8_config": "configs/stage8.json",
+  "base_protocol_config": "configs/stage8_kisi2_protocol.json",
+  "selection_months": [
+    "2016-09",
+    "2016-10",
+    "2016-11",
+    "2016-12",
+    "2017-01",
+    "2017-02"
+  ],
+  "horizon_end_exclusive": "2017-03-01",
+  "chronological_test_rollout": true,
+  "output_root": "reports/locked_test"
+}

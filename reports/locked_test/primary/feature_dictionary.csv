@@ -1,0 +1,158 @@
+feature,unit,dates,history_days
+station,category,d,7
+month,category (1–12),d,7
+day_of_week,category (0=Monday),d,7
+pm25_lag_0,µg/m³,d (ffill ≤ d),7
+pm25_lag_1,µg/m³,d-1 (ffill ≤ d-1),7
+pm25_lag_2,µg/m³,d-2 (ffill ≤ d-2),7
+pm25_lag_3,µg/m³,d-3 (ffill ≤ d-3),7
+pm25_lag_4,µg/m³,d-4 (ffill ≤ d-4),7
+pm25_lag_5,µg/m³,d-5 (ffill ≤ d-5),7
+pm25_lag_6,µg/m³,d-6 (ffill ≤ d-6),7
+pm25_mean_mean_7d,µg/m³,d-6..d (ffill ≤ each day),7
+pm25_mean_std_7d,µg/m³,d-6..d (ffill ≤ each day),7
+pm25_mean_missing_d,flag (0/1),d,7
+pm25_mean_coverage_7d,fraction of hours,d-6..d,7
+pm25_mean_days_since_observed,day,≤ d,7
+temp_mean_mean_7d,°C,d-6..d (ffill ≤ each day),7
+temp_mean_missing_d,flag (0/1),d,7
+temp_mean_coverage_7d,fraction of hours,d-6..d,7
+temp_mean_days_since_observed,day,≤ d,7
+pres_mean_mean_7d,hPa,d-6..d (ffill ≤ each day),7
+pres_mean_missing_d,flag (0/1),d,7
+pres_mean_coverage_7d,fraction of hours,d-6..d,7
+pres_mean_days_since_observed,day,≤ d,7
+dewp_mean_mean_7d,°C,d-6..d (ffill ≤ each day),7
+dewp_mean_missing_d,flag (0/1),d,7
+dewp_mean_coverage_7d,fraction of hours,d-6..d,7
+dewp_mean_days_since_observed,day,≤ d,7
+rain_sum_mean_7d,mm,d-6..d (ffill ≤ each day),7
+rain_sum_missing_d,flag (0/1),d,7
+rain_sum_coverage_7d,fraction of hours,d-6..d,7
+rain_sum_days_since_observed,day,≤ d,7
+wspm_mean_mean_7d,m/s,d-6..d (ffill ≤ each day),7
+wspm_mean_missing_d,flag (0/1),d,7
+wspm_mean_coverage_7d,fraction of hours,d-6..d,7
+wspm_mean_days_since_observed,day,≤ d,7
+wd_sin_mean_7d,unitless,d-6..d (ffill ≤ each day),7
+wd_sin_missing_d,flag (0/1),d,7
+wd_sin_coverage_7d,fraction of hours,d-6..d,7
+wd_sin_days_since_observed,day,≤ d,7
+wd_cos_mean_7d,unitless,d-6..d (ffill ≤ each day),7
+wd_cos_missing_d,flag (0/1),d,7
+wd_cos_coverage_7d,fraction of hours,d-6..d,7
+wd_cos_days_since_observed,day,≤ d,7
+station,category,d,14
+month,category (1–12),d,14
+day_of_week,category (0=Monday),d,14
+pm25_lag_0,µg/m³,d (ffill ≤ d),14
+pm25_lag_1,µg/m³,d-1 (ffill ≤ d-1),14
+pm25_lag_2,µg/m³,d-2 (ffill ≤ d-2),14
+pm25_lag_3,µg/m³,d-3 (ffill ≤ d-3),14
+pm25_lag_4,µg/m³,d-4 (ffill ≤ d-4),14
+pm25_lag_5,µg/m³,d-5 (ffill ≤ d-5),14
+pm25_lag_6,µg/m³,d-6 (ffill ≤ d-6),14
+pm25_lag_7,µg/m³,d-7 (ffill ≤ d-7),14
+pm25_lag_8,µg/m³,d-8 (ffill ≤ d-8),14
+pm25_lag_9,µg/m³,d-9 (ffill ≤ d-9),14
+pm25_lag_10,µg/m³,d-10 (ffill ≤ d-10),14
+pm25_lag_11,µg/m³,d-11 (ffill ≤ d-11),14
+pm25_lag_12,µg/m³,d-12 (ffill ≤ d-12),14
+pm25_lag_13,µg/m³,d-13 (ffill ≤ d-13),14
+pm25_mean_mean_14d,µg/m³,d-13..d (ffill ≤ each day),14
+pm25_mean_std_14d,µg/m³,d-13..d (ffill ≤ each day),14
+pm25_mean_missing_d,flag (0/1),d,14
+pm25_mean_coverage_14d,fraction of hours,d-13..d,14
+pm25_mean_days_since_observed,day,≤ d,14
+temp_mean_mean_14d,°C,d-13..d (ffill ≤ each day),14
+temp_mean_missing_d,flag (0/1),d,14
+temp_mean_coverage_14d,fraction of hours,d-13..d,14
+temp_mean_days_since_observed,day,≤ d,14
+pres_mean_mean_14d,hPa,d-13..d (ffill ≤ each day),14
+pres_mean_missing_d,flag (0/1),d,14
+pres_mean_coverage_14d,fraction of hours,d-13..d,14
+pres_mean_days_since_observed,day,≤ d,14
+dewp_mean_mean_14d,°C,d-13..d (ffill ≤ each day),14
+dewp_mean_missing_d,flag (0/1),d,14
+dewp_mean_coverage_14d,fraction of hours,d-13..d,14
+dewp_mean_days_since_observed,day,≤ d,14
+rain_sum_mean_14d,mm,d-13..d (ffill ≤ each day),14
+rain_sum_missing_d,flag (0/1),d,14
+rain_sum_coverage_14d,fraction of hours,d-13..d,14
+rain_sum_days_since_observed,day,≤ d,14
+wspm_mean_mean_14d,m/s,d-13..d (ffill ≤ each day),14
+wspm_mean_missing_d,flag (0/1),d,14
+wspm_mean_coverage_14d,fraction of hours,d-13..d,14
+wspm_mean_days_since_observed,day,≤ d,14
+wd_sin_mean_14d,unitless,d-13..d (ffill ≤ each day),14
+wd_sin_missing_d,flag (0/1),d,14
+wd_sin_coverage_14d,fraction of hours,d-13..d,14
+wd_sin_days_since_observed,day,≤ d,14
+wd_cos_mean_14d,unitless,d-13..d (ffill ≤ each day),14
+wd_cos_missing_d,flag (0/1),d,14
+wd_cos_coverage_14d,fraction of hours,d-13..d,14
+wd_cos_days_since_observed,day,≤ d,14
+station,category,d,28
+month,category (1–12),d,28
+day_of_week,category (0=Monday),d,28
+pm25_lag_0,µg/m³,d (ffill ≤ d),28
+pm25_lag_1,µg/m³,d-1 (ffill ≤ d-1),28
+pm25_lag_2,µg/m³,d-2 (ffill ≤ d-2),28
+pm25_lag_3,µg/m³,d-3 (ffill ≤ d-3),28
+pm25_lag_4,µg/m³,d-4 (ffill ≤ d-4),28
+pm25_lag_5,µg/m³,d-5 (ffill ≤ d-5),28
+pm25_lag_6,µg/m³,d-6 (ffill ≤ d-6),28
+pm25_lag_7,µg/m³,d-7 (ffill ≤ d-7),28
+pm25_lag_8,µg/m³,d-8 (ffill ≤ d-8),28
+pm25_lag_9,µg/m³,d-9 (ffill ≤ d-9),28
+pm25_lag_10,µg/m³,d-10 (ffill ≤ d-10),28
+pm25_lag_11,µg/m³,d-11 (ffill ≤ d-11),28
+pm25_lag_12,µg/m³,d-12 (ffill ≤ d-12),28
+pm25_lag_13,µg/m³,d-13 (ffill ≤ d-13),28
+pm25_lag_14,µg/m³,d-14 (ffill ≤ d-14),28
+pm25_lag_15,µg/m³,d-15 (ffill ≤ d-15),28
+pm25_lag_16,µg/m³,d-16 (ffill ≤ d-16),28
+pm25_lag_17,µg/m³,d-17 (ffill ≤ d-17),28
+pm25_lag_18,µg/m³,d-18 (ffill ≤ d-18),28
+pm25_lag_19,µg/m³,d-19 (ffill ≤ d-19),28
+pm25_lag_20,µg/m³,d-20 (ffill ≤ d-20),28
+pm25_lag_21,µg/m³,d-21 (ffill ≤ d-21),28
+pm25_lag_22,µg/m³,d-22 (ffill ≤ d-22),28
+pm25_lag_23,µg/m³,d-23 (ffill ≤ d-23),28
+pm25_lag_24,µg/m³,d-24 (ffill ≤ d-24),28
+pm25_lag_25,µg/m³,d-25 (ffill ≤ d-25),28
+pm25_lag_26,µg/m³,d-26 (ffill ≤ d-26),28
+pm25_lag_27,µg/m³,d-27 (ffill ≤ d-27),28
+pm25_mean_mean_28d,µg/m³,d-27..d (ffill ≤ each day),28
+pm25_mean_std_28d,µg/m³,d-27..d (ffill ≤ each day),28
+pm25_mean_missing_d,flag (0/1),d,28
+pm25_mean_coverage_28d,fraction of hours,d-27..d,28
+pm25_mean_days_since_observed,day,≤ d,28
+temp_mean_mean_28d,°C,d-27..d (ffill ≤ each day),28
+temp_mean_missing_d,flag (0/1),d,28
+temp_mean_coverage_28d,fraction of hours,d-27..d,28
+temp_mean_days_since_observed,day,≤ d,28
+pres_mean_mean_28d,hPa,d-27..d (ffill ≤ each day),28
+pres_mean_missing_d,flag (0/1),d,28
+pres_mean_coverage_28d,fraction of hours,d-27..d,28
+pres_mean_days_since_observed,day,≤ d,28
+dewp_mean_mean_28d,°C,d-27..d (ffill ≤ each day),28
+dewp_mean_missing_d,flag (0/1),d,28
+dewp_mean_coverage_28d,fraction of hours,d-27..d,28
+dewp_mean_days_since_observed,day,≤ d,28
+rain_sum_mean_28d,mm,d-27..d (ffill ≤ each day),28
+rain_sum_missing_d,flag (0/1),d,28
+rain_sum_coverage_28d,fraction of hours,d-27..d,28
+rain_sum_days_since_observed,day,≤ d,28
+wspm_mean_mean_28d,m/s,d-27..d (ffill ≤ each day),28
+wspm_mean_missing_d,flag (0/1),d,28
+wspm_mean_coverage_28d,fraction of hours,d-27..d,28
+wspm_mean_days_since_observed,day,≤ d,28
+wd_sin_mean_28d,unitless,d-27..d (ffill ≤ each day),28
+wd_sin_missing_d,flag (0/1),d,28
+wd_sin_coverage_28d,fraction of hours,d-27..d,28
+wd_sin_days_since_observed,day,≤ d,28
+wd_cos_mean_28d,unitless,d-27..d (ffill ≤ each day),28
+wd_cos_missing_d,flag (0/1),d,28
+wd_cos_coverage_28d,fraction of hours,d-27..d,28
+wd_cos_days_since_observed,day,≤ d,28

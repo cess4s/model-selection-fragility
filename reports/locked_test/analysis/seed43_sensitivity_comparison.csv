@@ -1,0 +1,7 @@
+selection_month,A_seed42,A_seed43,A_changed,B_seed42,B_seed43,B_changed,C_seed42,C_seed43,C_changed,F_seed42,F_seed43,F_changed,R_seed42,R_seed43,delta_R_seed43_minus_seed42
+2016-09,Ridge,Ridge,False,XGBoost,Ridge,True,XGBoost,Random Forest,True,0.6666666666666666,0.6666666666666666,False,0.28211958248889246,0.2835937953399963,0.0014742128511038288
+2016-10,Ridge,Random Forest,True,Random Forest,Random Forest,False,Random Forest,Random Forest,False,0.6666666666666666,0.5,True,2.503264720746138,1.1838669162571023,-1.3193978044890358
+2016-11,XGBoost,Random Forest,True,XGBoost,XGBoost,False,XGBoost,XGBoost,False,0.6666666666666666,0.6666666666666666,False,0.0,0.0,0.0
+2016-12,Random Forest,Random Forest,False,Random Forest,Random Forest,False,Random Forest,Random Forest,False,0.3333333333333333,0.16666666666666666,True,0.0,0.0,0.0
+2017-01,Random Forest,Random Forest,False,Random Forest,Random Forest,False,Random Forest,Random Forest,False,0.3333333333333333,0.3333333333333333,False,2.059970350979654,2.4793270499874183,0.4193566990077642
+2017-02,XGBoost,XGBoost,False,XGBoost,XGBoost,False,Random Forest,Random Forest,False,0.5,0.5,False,0.08020079672337488,0.08020079672337488,0.0

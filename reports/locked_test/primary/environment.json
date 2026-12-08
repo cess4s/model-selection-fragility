@@ -1,0 +1,83 @@
+{
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "git_head": "3402f58b0cab05a74a023bebf1dbe3e8ea9f7cc3",
+  "packages": {
+    "cloudpickle": "3.1.3",
+    "contourpy": "1.4.0",
+    "cycler": "0.12.1",
+    "fonttools": "4.69.1",
+    "joblib": "1.6.0",
+    "kiwisolver": "1.5.1",
+    "lxml": "6.2.1",
+    "matplotlib": "3.10.6",
+    "narwhals": "2.30.0",
+    "numpy": "2.5.4",
+    "packaging": "26.4",
+    "pandas": "3.1.0",
+    "pillow": "13.0.0",
+    "pip": "25.0.1",
+    "pyparsing": "3.3.3",
+    "python-dateutil": "3.0.0",
+    "python-docx": "1.2.0",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "six": "1.17.0",
+    "threadpoolctl": "3.8.0",
+    "typing_extensions": "4.16.0",
+    "tzdata": "2026.6",
+    "xgboost": "3.4.1"
+  },
+  "source_sha256": {
+    "src/stage8.py": "b51f9eee85e57636a623daab9a8380ff4f712ebc822b58353a96f4f170b1947f",
+    "src/features.py": "d97499b411ccb9376e1a1d852c6d7676d750cfe7a7ea9c00968812d359012843",
+    "src/stage6.py": "8239243b9639446ce65ca92d1e3c0fb4160fc637fe4080d23bd699f5d5c527fc",
+    "src/stage5.py": "ace7c282526e13ce594b826eb8bcec2908622adec416ae89eeb9a0dc23dcdeae",
+    "src/rawdata.py": "8c6da9675d915762c78d1a2c072e727c4780659c4fa1f54a3a1403986c932e81",
+    "src/stage4.py": "fc5b0c43acd603d821e149cd0bd73411b79b8ff5d222b35d0a676846c4bffea6",
+    "requirements.txt": "65fc2c146234b3754adb9aff73d992b3ff22d267884134f9fb29f01344fc9df5"
+  },
+  "config_sha256": "325a7d33a2977c5c83ae7389949f544a7ee740fd000f426e0003f80c9c3550bb",
+  "command": [
+    "src/run_locked_test.py"
+  ],
+  "thread_limit": 1,
+  "threadpool_libraries": [
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 24,
+      "prefix": "libscipy_openblas",
+      "filepath": "C:\\Users\\ozbey\\.gemini\\antigravity\\scratch\\model-selection-fragility\\.venv\\Lib\\site-packages\\numpy.libs\\libscipy_openblas64_-ed4f167a5330424524f45258e7ca2c8d.dll",
+      "version": "0.3.34.106.0",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 24,
+      "prefix": "libscipy_openblas",
+      "filepath": "C:\\Users\\ozbey\\.gemini\\antigravity\\scratch\\model-selection-fragility\\.venv\\Lib\\site-packages\\scipy.libs\\libscipy_openblas-197ee2fc9b4d071f7e048078cac74115.dll",
+      "version": "0.3.31.dev",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    },
+    {
+      "user_api": "openmp",
+      "internal_api": "openmp",
+      "num_threads": 32,
+      "prefix": "vcomp",
+      "filepath": "C:\\Users\\ozbey\\.gemini\\antigravity\\scratch\\model-selection-fragility\\.venv\\Lib\\site-packages\\sklearn\\.libs\\vcomp140.dll",
+      "version": null
+    }
+  ],
+  "device": "CPU",
+  "started_at_utc": "2026-12-07T17:00:30.509991+00:00",
+  "locked_test_config_sha256": "ff2254c471f8a4c794055c4d60a50a39a39c114639a3f98a7dee64f014039f38",
+  "data_sha256": {
+    "data/raw/beijing.zip": "b04da438b2f331ac0ffd45aebdfec0d20d2367feb5f6948c4b1f7ce1191e33c4",
+    "data/processed/daily_targets.csv": "98183e73d1d82331759891a812078bc9f2650ea09beb36a224d1c1f1cc669962"
+  },
+  "finished_at_utc": "2026-12-07T17:03:24.418309+00:00"
+}
