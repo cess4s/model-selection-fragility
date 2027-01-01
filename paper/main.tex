@@ -1,0 +1,219 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+
+\graphicspath{{../reports/b6_figures/}{figures/}}
+
+\title{Does Model-Selection Fragility Predict Forward Forecasting Regret? An Empirical Audit of Rolling-Window PM2.5 Forecasting}
+
+\author{
+\IEEEauthorblockN{Yunus Dalk{\i}ran, Muhammet Mustafa \"{O}zbey, Furkan Akda\u{g}, Yahya Aydilek, Emir \c{C}al{\i}\c{s}kan}
+\IEEEauthorblockA{\textit{Introduction to Data Science Project Team} \\
+\textit{[Department / University Affiliation to be added before camera-ready]} \\
+\{yunusresmimail, ozbey.muhammedtr, yahyaaydilek40, caliskan.emir\}@gmail.com; GitHub: vimvim01}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Model selection in operational time-series forecasting depends on seemingly innocuous analytical choices---training window length, validation horizon, feature history, and evaluation metric---yet practitioners rarely verify whether instability across these choices warns of elevated out-of-sample regret. We conduct a pre-registered, leakage-audited empirical study on next-day daily PM2.5 forecasting across 12 Beijing monitoring stations (420,768 hourly observations; 17,152 valid next-day targets) comparing Persistence, Ridge regression, Random Forest, and XGBoost over 21 chronological rolling selection months: a 15-month development window (2015-06 to 2016-08; 960 model runs across two seeds) and a frozen 6-month locked final test (2016-09 to 2017-02; 384 runs). At each month, we evaluate seven single-factor validation setups around a fixed reference, measure selection fragility $F(t)$ as the fraction of six neighbor setups overturning the base winner, and evaluate three pre-registered selection rules (base Rule~A, majority-vote Rule~B, mean-rank Rule~C) on a common forward-month refit. Our primary hypothesis ($H_1$: higher $F(t)$ predicts higher forward regret $R(t)$) is decisively rejected: although $F(t)$ is substantial (mean $0.378$ in development, $0.528$ in locked test), Spearman $\rho_S(F,R) = -0.263$ (3-month moving-block bootstrap 95\% CI $[-0.571, +0.200]$) in development and $-0.209$ across all 21 months, remaining negative across 10/10 Random Forest seeds. Neither consensus voting (Rule~B) nor rank averaging (Rule~C) consistently improves over single-setup selection (Rule~A). Four diagnostic audits isolate the actual drivers of selection failure: (i) validation-to-forward regime shifts ($\rho_S = +0.705$, $r = +0.802$ with $R(t)$ in development), (ii) extreme-tail leverage causing MAE--RMSE winner reversals in 59/105 (56.2\%) development and 15/42 (35.7\%) locked-test validation setups, (iii) ill-conditioned linear extrapolation in long-history Ridge ($\text{cond} \approx 6\times 10^{17}$--$5\times 10^{20}$, minimum prediction $-116.2\,\mu\text{g/m}^3$), and (iv) analytical setup choice accounting for 99.20\% of within-month Random Forest validation MAE variance versus only 0.80\% from cross-seed noise.
+\end{abstract}
+
+\begin{IEEEkeywords}
+model selection fragility, time-series forecasting, PM2.5 air quality, evaluation metrics, distribution shift, reproducibility
+\end{IEEEkeywords}
+
+\section{Introduction}
+Environmental forecasting pipelines---such as next-day particulate matter (PM2.5) prediction for urban air-quality advisories---regularly select among competing statistical and machine learning models using a single rolling validation split~\cite{lv2016forecasting,xiao2020short,hewamalage2023forecast}. Prior research has documented that model rankings fluctuate across evaluation protocols~\cite{cerqueira2020evaluating,cerqueira2023model}, error metrics~\cite{spiliotis2023criteria}, and preprocessing or analytical pipelines~\cite{steegen2016increasing,bayle2026relative}. However, an intuitive operational question remains under-tested in multi-station environmental forecasting: \emph{when reasonable, single-factor changes to the validation setup cause the winning model family to flip, does that local selection fragility signal higher realized regret in the subsequent deployment month---and can voting or rank aggregation across neighboring setups reduce forward error?}
+
+We address this question through a pre-registered, end-to-end empirical audit on the UCI Beijing Multi-Site Air Quality benchmark~\cite{chen2017beijing} (12 stations, March 2013--February 2017). Following strict temporal causality and nested separation principles~\cite{varma2006bias,cawley2010overfitting}, we freeze candidate models, hyperparameters, feature definitions, tie-breaking rules, and uncertainty estimation prior to analyzing results, and strictly separate a 15-month rolling development period (2015-06 to 2016-08) from a 6-month locked final test period (2016-09 to 2017-02).
+
+Rather than proposing a new predictive architecture, this work delivers a controlled methodological evaluation and failure diagnosis with four verified empirical contributions:
+\begin{enumerate}
+    \item \textbf{Rejection of the fragility--regret hypothesis ($H_1$):} Single-factor changes to training length (12/18/24~mo), validation horizon (1/2/3~mo), and history (7/14/28~d) flip the base winner in 12/15 dev months (mean $F=0.378$) and 6/6 locked months ($F=0.528$). Yet $F(t)$ fails to predict forward regret $R(t)$ ($\rho_S=-0.263$ dev, negative in 10/10 RF seeds; $-0.209$ over 21m), and consensus Rules~B/C do not reliably beat Rule~A.
+    \item \textbf{Locked-test regime reversal:} Persistence wins development MAE ($37.835\,\mu\text{g/m}^3$) but collapses in the autumn--winter locked test ($55.393\,\mu\text{g/m}^3$), where tree ensembles win across all 12/12 stations (XGBoost $48.388$, RF $48.470$).
+    \item \textbf{Root-cause diagnosis (regimes, metrics, conditioning):} Regret tracks abrupt validation-to-forward volatility jumps ($\rho_S=+0.705, r=+0.802$ dev). Switching MAE to RMSE flips 59/105 (56.2\%) dev and 15/42 (35.7\%) locked setups ($F_{\text{RMSE}}=0.678$) due to worst-5\% tail squared error (60.7\% for Persistence). Long-history Ridge (\texttt{hist28}) suffers severe multicollinearity and negative forecasts ($-116.2\,\mu\text{g/m}^3$), mitigated by causal zero-clipping plus $\alpha=100$ without the $-15.1\,\mu\text{g/m}^3$ \texttt{log1p} under-bias.
+    \item \textbf{Setup vs.\ seed variance decomposition:} A 10-seed (42--51) ANOVA and 1,000-tree bagging study shows 99.20\% of within-month RF validation MAE variance stems from setup choice versus 0.80\% from seed noise ($\text{RMS std}=0.357\,\mu\text{g/m}^3$).
+\end{enumerate}
+
+\section{Related Work}
+Our study bridges three lines of literature (consolidated across 18 verified sources, including four explicitly noted preprints).
+
+\emph{Model-selection stability and analytical variability.} Steegen et al.~\cite{steegen2016increasing} introduced multiverse analysis to expose sensitivity to reasonable data-processing decisions. In machine learning, Cawley and Talbot~\cite{cawley2010overfitting} and Varma and Simon~\cite{varma2006bias} demonstrated how selection overfitting biases evaluation unless model choice is isolated from outer testing, while Krstajic et al.~\cite{krstajic2014cross} highlighted single-split and single-seed variance. Recently, Bayle et al.~\cite{bayle2026relative} formalized relative cross-validation stability, and Kohli et al.~\cite{kohli2026automl} (preprint) advocated multi-pipeline aggregation across $\sim$20,000 pipelines in clinical tabular data. Our results provide an important temporal counter-example: within a compact, realistic rolling forecasting neighborhood, simple voting/rank aggregation (Rules~B and~C) does not consistently outperform single-setup selection.
+
+\emph{Time-series model selection, metric disagreement, and regime shift.} Cerqueira et al.~\cite{cerqueira2020evaluating,cerqueira2023model} established best practices for chronological out-of-sample evaluation and showed that modest selection accuracy can still yield bounded regret depending on sample size. Hewamalage et al.~\cite{hewamalage2023forecast} codified causal preprocessing and persistence baselines, while Hewamalage et al.~\cite{hewamalage2021rank} (preprint) and Spiliotis et al.~\cite{spiliotis2023criteria} demonstrated substantial rank disagreement across error measures. Under non-stationarity, Krishnamoorthy et al.~\cite{krishnamoorthy2025temporal} and Akinci and Martinez-Morales~\cite{akinci2026regime} (preprint) linked selection failure directly to temporal regime shifts, while Psomadakis et al.~\cite{psomadakis2026rolling} reported that validation and test winners matched in only 10/20 rolling IoT particulate-matter cases.
+
+\emph{Beijing daily PM2.5 forecasting.} Next-day daily PM2.5 prediction in Beijing is a well-established environmental benchmark~\cite{lv2016forecasting,xiao2020short}, complemented by multi-modal hourly studies~\cite{xia2024multimodal} and multi-horizon comparisons on the exact same 12 UCI stations~\cite{wang2026beijing} (preprint). None of these studies jointly audit single-factor window fragility $F(t)$, pre-registered A/B/C rules, locked-test reversal, MAE--RMSE tail leverage, and multi-seed variance decomposition under a unified, SHA-256-verified causal protocol.
+
+\section{Dataset and Problem Setup}
+We use the official UCI Beijing Multi-Site Air Quality archive~\cite{chen2017beijing} (CC BY 4.0, SHA-256 verified), containing 420,768 hourly observations across 12 stations from 2013-03-01 00:00 to 2017-02-28 23:00 with zero duplicate station-hours and zero timestamp gaps.
+
+\textbf{Target definition and missingness.} At the end of local calendar day $d$, the task is to forecast station-specific daily mean PM2.5 on exact calendar day $d+1$. A daily PM2.5 mean is valid only when at least 18 valid hourly observations exist; 368 station-days fall below 18 hours and are left missing (never imputed as targets), leaving 17,152 usable next-day station-days across all 4 years (15,036 in development through 2016-08-31; 2,116 in the locked test 2016-09-01 to 2017-02-28). Daily targets are strongly right-skewed (full mean $79.60$, std $68.84$, median $60.44$, p95 $224.04$, max $567.42\,\mu\text{g/m}^3$; skewness $1.85$) and spatially coupled across the 12 stations (development pairwise Pearson mean $r=0.951$). Hourly PM2.5 missingness is 2.08\% (8,739 hours) with contiguous sensor outages up to 343 hours at Aotizhongxin; targets are not winsorized so severe winter haze episodes remain intact.
+
+\textbf{Causal feature engineering and warmup.} To maintain strict temporal causality and avoid auxiliary pollutant leakage, model inputs use only past PM2.5, six meteorological variables (TEMP, PRES, DEWP, RAIN, WSPM, and circular sine/cosine 16-compass wind direction), calendar indicators (month, day of week), and station ID. Missing inputs are causally forward-filled within each station, paired with explicit missingness flags, $w$-day hourly coverage fractions, and days-since-observed counters; any remaining training-split missing values, one-hot categories, and Ridge scalers are fit strictly inside each training slice. Using a common inclusive 28-day warmup ($d \ge \text{2013-03-28}$, $\text{target\_date} \ge \text{2013-03-29}$), all three history matrices ($w \in \{7, 14, 28\}$ days) share identical eligible keys (14,715 development station-days; 16,831 overall; $0/0$ key differences across histories). We note as a documented frozen-feature artifact that \texttt{wd\_cos} missingness indicators duplicate \texttt{wd\_sin} indicators because both derive from wind direction.
+
+\section{Methodology and Experimental Protocol}
+
+\textbf{Candidate models.} Four fixed model families are evaluated with identical settings frozen after a 3-month pilot (June, September, December 2015) and never tuned on Stage~8 or locked-test outcomes:
+\begin{itemize}
+    \item \emph{Persistence:} predicts day-$d$ observed PM2.5 (station forward-fill fallback, then training-split observed PM2.5 median).
+    \item \emph{Ridge:} $L_2$-regularized linear regression ($\alpha=1.0$, \texttt{svd} solver) with median imputation and standardization fit on training data only; raw predictions unclipped in the primary protocol.
+    \item \emph{Random Forest:} 100 trees, depth 10, min.\ leaf size 5, single-threaded (\texttt{n\_jobs=1}).
+    \item \emph{XGBoost:} 100 trees, depth 4, learning rate $0.05$, histogram splits (\texttt{hist}), CPU single-thread.
+\end{itemize}
+
+\textbf{Seven-setup neighborhood and common forward evaluation.} For each chronological selection month $t$, the reference setup (\texttt{base}) trains on 12 months, validates on the immediately preceding 3 months, and uses 7-day feature history. Six single-factor neighbor setups perturb one decision at a time: longer training (\texttt{train18}: 18~mo; \texttt{train24}: 24~mo), shorter validation (\texttt{val1}: 1~mo; \texttt{val2}: 2~mo), and longer feature history (\texttt{hist14}: 14~d; \texttt{hist28}: 28~d). Every split uses half-open intervals on \texttt{target\_date} strictly preceding month $t$. After validation, all four candidates are refit once on the common preceding 12 months with 7-day history (\texttt{forward\_common}) and scored over month $t$ without intra-month refitting.
+
+\textbf{Metrics, fragility, regret, and A/B/C rules.} Primary scoring uses station-macro MAE ($\mu\text{g/m}^3$, equal weight across all 12 stations), with station-macro RMSE as secondary metric. Within-setup ties within $\tau = 10^{-9}\,\mu\text{g/m}^3$ break by pre-registered simplicity order: $\text{Persistence} \succ \text{Ridge} \succ \text{Random Forest} \succ \text{XGBoost}$. From the 7 validation setups alone (verified blind to forward outcomes via automated counterfactual perturbation), we compute:
+\begin{align}
+F(t) &= \frac{1}{6} \sum_{s \in \mathcal{N}} \mathbb{I}\!\left[\hat{m}_s(t) \neq \hat{m}_{\text{base}}(t)\right], \\
+R(t) &= \text{MAE}_{\text{fwd}}\!\left(\hat{m}_A(t), t\right) - \min_{m \in \mathcal{M}} \text{MAE}_{\text{fwd}}(m, t),
+\end{align}
+where $\mathcal{N}$ denotes the six neighbor setups and $\hat{m}_A(t) = \hat{m}_{\text{base}}(t)$ is \textbf{Rule~A}. \textbf{Rule~B} selects the most frequent winner across all 7 validation setups (ties broken by integer rank sum, then simplicity); \textbf{Rule~C} selects the lowest mean rank across all 7 setups. Temporal uncertainty in the 15-month development period is quantified via pre-registered contiguous 3-month Moving Block Bootstrap ($L=3$, $B=10{,}000$, seed 42) and deterministic leave-one-season-block-out checks.
+
+\textbf{Execution integrity.} Development covers 15 months (2015-06--2016-08; 480 runs/seed $\times$ 2 seeds = 960 runs, 820,960 prediction rows) and the chronologically rolled locked final test covers 6 months (2016-09--2017-02; 192 runs/seed $\times$ 2 seeds = 384 runs). All 1,344 primary and sensitivity runs succeeded with zero failures; an independent stdlib audit confirmed exact key equality, zero future leakage, and score recomputation within $4.3 \times 10^{-14}\,\mu\text{g/m}^3$.
+
+\section{Results and Diagnostic Analyses}
+
+\subsection{Stage 8 Development vs.\ Locked Final Test (Step B1)}
+Table~\ref{tab:main_results} and Fig.~\ref{fig:fig01} summarize forward-month performance across the 15-month development period, the 6-month locked test, and the combined 21-month horizon (7,524 forward station-days).
+
+\begin{table}[!t]
+\centering
+\caption{Mean Monthly Forward Station-Macro MAE and RMSE ($\mu\text{g/m}^3$, Seed 42)}
+\label{tab:main_results}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Dev (15m)}} & \multicolumn{2}{c}{\textbf{Locked (6m)}} & \multicolumn{2}{c}{\textbf{Combined (21m)}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+\textbf{Strategy} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAE} & \textbf{RMSE} \\
+\midrule
+Fixed Persistence   & \textbf{37.835} & 54.176 & 55.393 & 75.725 & 42.851 & 60.333 \\
+Fixed Ridge (raw)   & 42.407 & 53.052 & 51.055 & 67.286 & 44.878 & 57.119 \\
+Fixed Random Forest & 38.543 & 50.174 & 48.470 & \textbf{64.485} & 41.379 & 54.263 \\
+Fixed XGBoost       & 39.009 & \textbf{49.801} & \textbf{48.388} & 65.116 & 41.689 & \textbf{54.177} \\
+\midrule
+Rule A (MAE-sel)    & \textbf{37.872} & 53.079 & 48.736 & 65.987 & \textbf{40.976} & 56.767 \\
+Rule B (MAE-sel)    & 38.281 & 53.398 & \textbf{48.531}$^\dagger$ & \textbf{64.547} & 41.210 & 56.583 \\
+Rule C (MAE-sel)    & 38.073 & 53.133 & 48.664 & 64.699 & 41.099 & \textbf{56.438} \\
+Rule A (RMSE-sel)   & 39.284 & 51.786 & 48.347 & 65.129 & 41.874 & 55.598 \\
+\midrule
+Retro. Oracle (ref) & 35.344 & 47.563 & 47.915 & 63.698 & 38.935 & 52.173 \\
+\bottomrule
+\multicolumn{7}{@{}p{0.96\columnwidth}@{}}{\scriptsize $^\dagger$Seed-42 outlier in locked test ($B-A = -0.204$); across seeds 43--51, Rule~A beats Rule~B in 9/10 seeds ($B-A \in [+0.107, +0.608]\,\mu\text{g/m}^3$).}
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig01_selection_fragility_timeline.png}
+\caption{21-month winning model map across all 7 validation setups, consensus rules~(B, C), and forward oracle (Panel~A), monthly fragility $F(t)$ vs.\ realized regret $R(t)$ (Panel~B), and the sharp development-to-locked-test MAE reversal for Persistence vs.\ tree ensembles (Panel~C).}
+\label{fig:fig01}
+\end{figure*}
+
+Three headline findings emerge:
+\begin{enumerate}
+    \item \textbf{Selection fragility is pervasive:} At least one neighbor setup overturned the base winner in 12/15 development months (mean $F=0.378$, MBB 95\% CI $[0.200, 0.500]$) and 6/6 locked-test months (mean $F=0.528$). Single-factor ablations (Stage~8) show that validation-length changes drive the largest flips (\texttt{val2}: 9/15 months, \texttt{val1}: 7/15), followed by training length (\texttt{train24}: 6/15, \texttt{train18}: 5/15) and feature history (\texttt{hist28}: 4/15, \texttt{hist14}: 3/15).
+    \item \textbf{$H_1$ is rejected:} In development, mean regret is $R=2.528\,\mu\text{g/m}^3$ (MBB 95\% CI $[1.506, 4.251]$), yet $\rho_S(F,R) = -0.263$ (MBB 95\% CI $[-0.571, +0.200]$), opposite to the hypothesized positive direction. Across all 21 months, $\rho_S(F,R) = -0.209$; even the small $n=6$ locked test yields only weak descriptive $\rho_S=+0.172$.
+    \item \textbf{No consistent benefit from Rules~B/C, and sharp locked-test reversal:} In development, Rule~B agrees with Rule~A in 13/15 months and worsens MAE in both differing months ($\overline{\Delta\text{MAE}}_{B-A} = +0.409$, MBB 95\% $[0.000, +0.818]$; $\overline{\Delta\text{MAE}}_{C-A} = +0.201$, CI $[-0.040, +0.604]$). In the autumn--winter locked test (mean PM2.5 $92.31$ vs.\ $77.82\,\mu\text{g/m}^3$ in dev), Persistence degrades dramatically ($55.393\,\mu\text{g/m}^3$), and Rule~A beats Persistence by $-6.658\,\mu\text{g/m}^3$ while automatically avoiding Persistence in 6/6 months. Although seed~42 shows a small edge for Rule~B ($-0.204$), multi-seed analysis (Section~\ref{sec:b5}) reveals this is a single-seed outlier.
+\end{enumerate}
+
+\subsection{MAE vs.\ RMSE Metric Reversal and Tail Leverage (Step B2)}
+Re-running the exact selection protocol under station-macro RMSE exposes severe cross-metric disagreement (Fig.~\ref{fig:fig02}). MAE and RMSE pick different top-1 validation winners in \textbf{59/105 (56.2\%)} development setups and \textbf{15/42 (35.7\%)} locked-test setups (74/147 = 50.3\% overall), flipping Rule~A in \textbf{10/21} months (9/15 dev, 1/6 locked). Under MAE, Rule~A selected Persistence in 9/15 development months; under RMSE, it selected Persistence in only 1/15 (favoring RF~6, XGB~5, Ridge~3). Switching to RMSE nearly doubles development fragility ($F_{\text{RMSE}} = 0.678$ vs.\ $F_{\text{MAE}} = 0.378$), still fails $H_1$ ($\rho_S = -0.118$, CI $[-0.842, +0.381]$), and creates a clean Pareto trade-off in development: forward RMSE drops by $-1.293\,\mu\text{g/m}^3$ while forward MAE rises by $+1.412\,\mu\text{g/m}^3$ (CI $[+0.112, +3.223]$). Tail-error decomposition explains why: Persistence has the lowest median absolute error ($22.33$ vs.\ RF $26.83\,\mu\text{g/m}^3$) yet the heaviest extreme tail ($\text{p99}=247.83\,\mu\text{g/m}^3$), with its worst 5\% of days contributing \textbf{60.7\%} of total squared error (vs.\ 48.5\%--53.2\% for learned models).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig02_mae_vs_rmse_reversal.png}
+\caption{Step~B2 MAE--RMSE reversal: fragility increase and 10/21 Rule~A flips (A), Pareto trade-offs (B), tail error quantiles (C), and worst-5\% squared-error concentration explaining Persistence's MAE/RMSE divergence (D).}
+\label{fig:fig02}
+\end{figure}
+
+\subsection{Why \texorpdfstring{$H_1$}{H1} Fails: Regimes, Stations, and Extreme Events (Step B3)}
+Diagnostic quadrant classification ($F \ge 0.5$, $R \ge 2.0\,\mu\text{g/m}^3$; Fig.~\ref{fig:fig03}) reveals two structural failure modes breaking $H_1$: (i) \textbf{benign near-tie flips} (8/21 months, e.g., 2016-08 with $F=0.833, R=0.320$ and top-2 validation gap $0.141\,\mu\text{g/m}^3$), where competing models perform almost identically so setup disagreement is harmless; and (ii) \textbf{unanimous misses} (5/21 months, e.g., 2015-12 with $F=0.000, R=8.577$), where all 7 setups unanimously pick Persistence on calm autumn validation before December haze spikes Persistence MAE by $+60.64\,\mu\text{g/m}^3$. Consequently, the strongest predictor of realized regret is the abrupt short-horizon volatility jump $|\text{val1} \to \text{fwd Persistence MAE shift}|$ (dev $\rho_S = +0.705$, $r = +0.802$, $p = 3.3\times 10^{-4}$; 21-month $\rho_S = +0.535$, $r = +0.751$).
+
+Spatial and extreme-event audits confirm two further operational nuances. Across all 12 Beijing stations, the period flip is spatially uniform: Persistence leads in 9/12 stations during development, whereas tree ensembles beat Persistence in \textbf{12/12 stations} during the locked test (by $4.4$--$11.7\,\mu\text{g/m}^3$). On high-pollution events (causal refit 90th percentile, 860 observed station-days over 21 months), all three learned models systematically under-forecast extremes (frequency bias $0.517$--$0.584$, POD $0.342$--$0.392$), whereas Persistence maintains unbiased frequency ($0.999$, POD $0.565$) and adaptive Rules~A/B/C achieve the highest CSI ($0.398$--$0.411$) and lowest event MAE ($86.2$--$88.7\,\mu\text{g/m}^3$).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig03_h1_failure_and_extremes.png}
+\caption{Step~B3 diagnosis: $F$--$R$ failure quadrants (A), regime-shift predictors dominating $F(t)$ (B), spatially uniform 12-station locked-test flip (C), and combined 21-month high-pollution event Performance Diagram (D).}
+\label{fig:fig03}
+\end{figure}
+
+\subsection{Ridge Pathology and Forward Refit Ablation (Step B4)}
+In Stage~8 ablations, lengthening history from 7 to 28 days degraded Ridge validation MAE by $+4.457\,\mu\text{g/m}^3$. Step~B4 isolates the cause (Fig.~\ref{fig:fig04}): duplicate \texttt{wd\_cos}/\texttt{wd\_sin} missingness columns and exact linear dependence between the 28-day rolling mean (\texttt{pm25\_mean\_\-mean\_28d}) and its 28 individual lags produce extreme design-matrix condition numbers ($5.86\times 10^{17}$--$5.16\times 10^{20}$), causing $\alpha=1.0$ Ridge to emit physically impossible negative predictions (2.43\% negative in \texttt{hist28} dev, minimum $-116.22\,\mu\text{g/m}^3$). Causal zero-clipping alone alters selections in only 0/15 development and 1/6 locked months, whereas combining zero-clipping with stronger regularization (\texttt{Ridge\_clip0\_a100}) reduces combined 21-month \texttt{hist28} MAE from $47.34$ to $43.51\,\mu\text{g/m}^3$ ($-3.83\,\mu\text{g/m}^3$) and \texttt{forward\_common} MAE from $44.88$ to $43.53\,\mu\text{g/m}^3$ with near-zero bias ($+0.40$). Conversely, \texttt{log1p} target transformation suppresses RMSE and events due to severe back-transformation under-bias ($-15.10\,\mu\text{g/m}^3$).
+
+Ablating the \texttt{forward\_common} refit window across $\{6, 12, 18, 24\}$ months shows that 6-month refits severely harm all learned models (21-month MAE $+13.16$ Ridge, $+3.70$ RF, $+4.67$ XGB vs.\ 12m) by omitting full seasonal cycles. Longer 18--24m refits aid development ($-1.76$ RF at 18m), but in the locked test 12m is optimal for tree models (RF degrades by $+0.70$/$+1.69$ at 18m/24m) while linear Ridge improves monotonically to 24m ($-1.87$).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig04_ridge_pathology_and_refit.png}
+\caption{Step~B4 Ridge ill-conditioning and negative prediction share (A), causal clipping/regularization vs.\ \texttt{log1p} bias trade-off (B), and 6/12/18/24-month forward refit ablation in development (C) and locked test (D).}
+\label{fig:fig04}
+\end{figure}
+
+\subsection{Multi-Seed Random Forest ANOVA and 1,000-Tree Bagging (Step B5)}
+\label{sec:b5}
+Because Stage~6 audits noted minor cross-platform Random Forest drift and seed~43 shifted several winners, we ran all 10 RF seeds (42--51; 1,680 RF runs) plus a 1,000-tree bagged ensemble (Table~\ref{tab:b5_anova}, Fig.~\ref{fig:fig05}). Nested ANOVA on 1,470 combined 21-month validation scores proves that \textbf{99.20\%} of within-month variance comes from setup choice (Var $15.84$) and only \textbf{0.80\%} from RF seed noise ($\text{RMS std} = 0.357\,\mu\text{g/m}^3$). Pairwise seed flips concentrate strictly on near-tie months ($\text{gap} < 0.45\,\mu\text{g/m}^3$); 16/21 months show 0\% Rule~A seed flips. Critically, $H_1$ rejection holds across \textbf{10/10 seeds} in development ($\rho_S \in [-0.440, -0.158]$) and combined 21 months ($[-0.380, -0.121]$), while Rule~A outperforms Rule~B in \textbf{9/10 seeds} in the locked test (confirming seed~42's $B-A=-0.204$ was an outlier). Increasing ensemble size tenfold to 1,000 trees lowers RF forward MAE by only $0.077\,\mu\text{g/m}^3$ ($41.413 \to 41.335$) and leaves fragility intact ($F=0.397$, $\rho_S=-0.289$).
+
+\begin{table}[!t]
+\centering
+\caption{Step B5 RF 10-Seed (42--51) Validation MAE Variance Decomposition ($n=1{,}050/420/1{,}470$; Seed \% = Within-Month Share)}
+\label{tab:b5_anova}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Period} & \textbf{Month Var} & \textbf{Setup Var} & \textbf{Seed Var (RMS)} & \textbf{Seed \%} \\
+\midrule
+Dev (15m) & 186.43 & 18.89 & 0.124 (0.352) & 0.65\% \\
+Locked (6m) & 197.36 & 8.23 & 0.136 (0.369) & 1.63\% \\
+All (21m) & 189.55 & 15.84 & 0.128 (0.357) & \textbf{0.80\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig05_multiseed_rf_variance.png}
+\caption{Step~B5 multi-seed ANOVA decomposition (A), concentration of seed flips on near-tie months with 16/21 zero-flip Rule~A months (B), 10-seed stability of $H_1$ rejection and Rule~B vs.\ A contrast (C), and 1,000-tree bagging envelope (D).}
+\label{fig:fig05}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.76\textwidth]{fig06_cross_stage_synthesis.png}
+\caption{Integrated synthesis across Steps B1--B5: unified forward MAE across all strategies and periods (A), comparative effect sizes of regime, setup, engineering, and seed-noise factors (B), and quantitative verdict ledger (C).}
+\label{fig:fig06}
+\end{figure*}
+
+\section{Discussion and Limitations}
+Fig.~\ref{fig:fig06} synthesizes all empirical effect sizes on a unified MAE scale. Month-to-month regime volatility ($13.77\,\mu\text{g/m}^3$ std) and major engineering decisions (6m vs.\ 24m Ridge refit span $15.08$; dev-to-locked shift $10.86$; within-month setup spread $3.98\,\mu\text{g/m}^3$) dwarf stochastic RF seed noise ($0.54\,\mu\text{g/m}^3$ forward) and 10-fold tree bagging ($0.08\,\mu\text{g/m}^3$). Practically, forecasters should invest less effort in majority voting across nearby validation windows and more effort in (i) explicit metric alignment with operational tail-risk costs, (ii) regime-shift monitoring across validation-to-deployment transitions, (iii) minimum 12-month seasonal refit coverage, and (iv) linear conditioning and physical non-negativity constraints.
+
+\textbf{Limitations.} Our findings are bounded to one metropolitan area (Beijing, 12 strongly correlated stations), 21 overlapping chronological months, and four classical model families with frozen pilot hyperparameters. Descriptive target distributions of the locked test period were inspected during Stage~4--5 exploratory data analysis (never used for training, tuning, or selection). Correlations over $n=15$ or $n=21$ overlapping months are descriptive and non-causal. Extending this audit to multi-city datasets, modern gradient-boosted/deep architectures (e.g., LightGBM, temporal transformers), and formal Diebold--Mariano / Model Confidence Set tests constitutes clear future work.
+
+\section{Conclusion}
+Through 1,344 primary/sensitivity runs and five diagnostic studies on next-day Beijing PM2.5 forecasting, we show that analytical setup fragility is real and dominant over random-seed variance (99.20\% vs.\ 0.80\%), yet local neighborhood fragility $F(t)$ does not warn of forward regret $R(t)$ and simple multi-setup voting fails to improve over standard rolling selection. Forward regret instead tracks abrupt regime shifts, extreme-tail MAE--RMSE divergence, and pipeline conditioning---pointing future robust model-selection research toward regime-aware and loss-aligned evaluation rather than static window consensus.
+
+\renewcommand{\IEEEbibitemsep}{0pt plus 0.4pt}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
