@@ -2,45 +2,45 @@
   "figures": [
     {
       "file": "fig01_selection_fragility_timeline.png",
-      "bytes": 630416,
-      "sha256": "da380e1265edbe7757ff7cfd4742b9f57a487795fbce31fe04340fba97faff12",
+      "bytes": 732396,
+      "sha256": "2774d0c823ca0aa6aeb8b3adf4fa658f648e0ae1506266b231dc129d5d1c7302",
       "width": 4134,
-      "height": 2976
+      "height": 2975
     },
     {
       "file": "fig02_mae_vs_rmse_reversal.png",
-      "bytes": 541962,
-      "sha256": "810be0dd5a07a7782255748b93388f4396f47662afb79686867db3632e13fa2c",
-      "width": 3853,
-      "height": 2753
+      "bytes": 572509,
+      "sha256": "2a584eef25e41d562fe5b761701844474ee5be9aaa298f24cdbc3d266a1bf473",
+      "width": 3851,
+      "height": 2754
     },
     {
       "file": "fig03_h1_failure_and_extremes.png",
-      "bytes": 756731,
-      "sha256": "ac271028680a02a78f7b85991467ce3b09ce9a034913b4fa7d01952ffc24e8ef",
-      "width": 4510,
-      "height": 2915
+      "bytes": 755707,
+      "sha256": "21581c4088c51c2b5fafad466d54c0f2d5e712eb9bfa625358dd4cce4491e19d",
+      "width": 4512,
+      "height": 2916
     },
     {
       "file": "fig04_ridge_pathology_and_refit.png",
-      "bytes": 696493,
-      "sha256": "c93f1fe89e64b24dce09f65d55061cc89546b7afa1dc6b766afa97aed5d794bd",
-      "width": 4043,
-      "height": 2780
+      "bytes": 720923,
+      "sha256": "a6663a5568ab0283bc238db78699573088e6a1593f3ddaf4e3b47a56f83a41e0",
+      "width": 4045,
+      "height": 2781
     },
     {
       "file": "fig05_multiseed_rf_variance.png",
-      "bytes": 822871,
-      "sha256": "5775b8050a8435c48045e1ff99409ea55c9e018a42291c333f04ce27794bd43e",
-      "width": 4320,
-      "height": 2814
+      "bytes": 802984,
+      "sha256": "ca821aaede3960f57cdfc5baafc820cc90a1655da7ad09f29a40b6feb3baa849",
+      "width": 4324,
+      "height": 2813
     },
     {
       "file": "fig06_cross_stage_synthesis.png",
-      "bytes": 763400,
-      "sha256": "b0b705d851b3788f283652d9a8c25b49f01eabfd3298037912f7cd3790ab52ae",
-      "width": 4515,
-      "height": 2807
+      "bytes": 701434,
+      "sha256": "49760ba644cff8c44356fedc95654058c724651b720fc418f10bb6058884a215",
+      "width": 4505,
+      "height": 2808
     }
   ]
 }

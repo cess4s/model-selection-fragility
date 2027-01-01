@@ -105,6 +105,7 @@ def load_b1_to_b5_inputs(root: Path = ROOT) -> dict:
         'b2_dev_sel': pd.read_csv(b2 / 'dev_15m_rmse_selection.csv'),
         'b2_locked_sel': pd.read_csv(b2 / 'locked_6m_rmse_selection.csv'),
         'b2_tail': pd.read_csv(b2 / 'tail_error_decomposition.csv'),
+        'b2_json': json.loads((b2 / 'summary.json').read_text(encoding='utf-8')),
         'b3_monthly': pd.read_csv(b3 / 'h1_failure_monthly_diagnostics.csv'),
         'b3_corr': pd.read_csv(b3 / 'h1_predictor_correlations.csv'),
         'b3_stations': pd.read_csv(b3 / 'station_level_forward_breakdown.csv'),
@@ -297,8 +298,15 @@ def plot_fig02_mae_vs_rmse_reversal(data: dict, out_dir: Path) -> dict:
     ax_f.bar(x + w / 2, b2_sel['F_rmse'], width=w, color='#DC2626', alpha=0.82, label='$F_{\\mathrm{RMSE}}(t)$')
 
     flips = b2_sel['A_differs_across_metrics'].astype(bool)
-    ax_f.scatter(x[flips], np.full(flips.sum(), 1.07), marker='v', color='#7C2D12', s=38, label='Rule A flips MAE vs. RMSE (12/21m)')
-    ax_f.text(10.0, 1.15, 'Setup flips: 59/105 dev (56%), 21/42 locked (50%)', ha='center', fontsize=8.0, fontweight='bold', color='#7C2D12', bbox=dict(boxstyle='round,pad=0.18', fc='white', ec='#FDBA74', alpha=0.92))
+    n_rule_a_flips = int(flips.sum())
+    n_total_months = len(flips)
+    b2_dis = data['b2_json']['disagreement_counts']
+    dev_f = int(b2_dis['dev_15m']['validation_winner_differs'])
+    dev_n = int(b2_dis['dev_15m']['validation_total'])
+    lock_f = int(b2_dis['locked_6m']['validation_winner_differs'])
+    lock_n = int(b2_dis['locked_6m']['validation_total'])
+    ax_f.scatter(x[flips], np.full(n_rule_a_flips, 1.07), marker='v', color='#7C2D12', s=38, label=f'Rule A flips MAE vs. RMSE ({n_rule_a_flips}/{n_total_months}m)')
+    ax_f.text(10.0, 1.15, f'Setup flips: {dev_f}/{dev_n} dev ({100.0 * dev_f / dev_n:.1f}%), {lock_f}/{lock_n} locked ({100.0 * lock_f / lock_n:.1f}%)', ha='center', fontsize=8.0, fontweight='bold', color='#7C2D12', bbox=dict(boxstyle='round,pad=0.18', fc='white', ec='#FDBA74', alpha=0.92))
     ax_f.set_ylim(0, 1.25)
     ax_f.set_xticks(x)
     ax_f.set_xticklabels(short_m, rotation=45, ha='right')
@@ -595,7 +603,7 @@ def plot_fig04_ridge_pathology_and_refit(data: dict, out_dir: Path) -> dict:
     ax_a.set_xticklabels(setup_ord)
     ax_a.set_ylim(36.0, 50.5)
     ax_a.set_ylabel('Ridge Validation Macro MAE [µg/m³]')
-    ax_a.set_title('A. Committed Ridge Collapse (cond ≈ 10¹⁷–10¹⁹)', loc='left')
+    ax_a.set_title('A. Committed Ridge Collapse (cond ≈ 6×10¹⁷–5×10²⁰)', loc='left')
 
     ax_neg = ax_a.twinx()
     ax_neg.spines['top'].set_visible(False)
@@ -729,7 +737,8 @@ def plot_fig05_multiseed_rf_variance(data: dict, out_dir: Path) -> dict:
             max_r = max(row.A_mae_pairwise_flip_rate, row.B_mae_pairwise_flip_rate) * 100
             dx, dy = flip_offsets[row.selection_month]
             ax_fl.annotate(row.selection_month[2:], xy=(row.base_val_top2_gap_mae_mean, max_r), xytext=(dx, dy), textcoords='offset points', fontsize=7.4)
-    ax_fl.text(2.45, 22, 'Only 2017-02 Rule B flips above 0.45 gap;\n15/21 months have 0% Rule A flips', fontsize=8.0, color='#374151', bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#D1D5DB'))
+    zero_a_months = int((stab['A_mae_pairwise_flip_rate'] == 0).sum())
+    ax_fl.text(2.45, 22, f'Only 2017-02 Rule B flips above 0.45 gap;\n{zero_a_months}/{len(stab)} months have 0% Rule A flips', fontsize=8.0, color='#374151', bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#D1D5DB'))
     ax_fl.set_xlim(-0.08, 4.65)
     ax_fl.set_ylim(-4, 65)
     ax_fl.set_xlabel('Mean Base Validation Top-2 Candidate Gap [µg/m³]')
@@ -871,10 +880,13 @@ def plot_fig06_cross_stage_synthesis(data: dict, out_dir: Path) -> dict:
     # Bottom-Right: Structured B1-B5 Evidence Scorecard with wrapped text (zero clipping)
     ax_br.axis('off')
     ax_br.set_title('C. Quantitative Verdict Ledger Across Steps B1–B5', loc='left', pad=10)
+    b2_dis = data['b2_json']['disagreement_counts']
+    dev_flip_pct = 100.0 * b2_dis['dev_15m']['validation_winner_differs'] / b2_dis['dev_15m']['validation_total']
+    lock_flip_pct = 100.0 * b2_dis['locked_6m']['validation_winner_differs'] / b2_dis['locked_6m']['validation_total']
     scorecard_rows = [
         ['Step', 'Core Question', 'Empirical Verdict'],
         ['B1', 'Does dev finding hold\nin locked test?', 'Partial: Pers fails (55.39);\nA vs B flips by seed'],
-        ['B2', 'Do MAE & RMSE select\nthe same model?', 'No: 56% dev / 50% lock setup\nflips; tail-error driven'],
+        ['B2', 'Do MAE & RMSE select\nthe same model?', f'No: {dev_flip_pct:.1f}% dev / {lock_flip_pct:.1f}% lock setup\nflips; tail-error driven'],
         ['B3', 'H1: Does F(t) predict\nforward regret R(t)?', 'Rejected: ρS=-0.26 dev; regime\nvolatility predicts R(t)'],
         ['B3', 'Event & station\ngeneralization?', 'ML under-predicts q90; wins\n12/12 stations in locked'],
         ['B4', 'Why does Ridge\nhist28 collapse?', 'cond~10^18 + neg preds (-116);\nclip0 + alpha=100 fixes'],
